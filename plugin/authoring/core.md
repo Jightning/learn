@@ -66,7 +66,13 @@ in `sources.md`; give missing teaching explicit provenance. Require learner
 research only when outside evidence is needed and benefits the goal. Bound it
 in section-end questions with starting sources and evaluation; consolidate
 findings before later reliance.
-Do not outsource foundations.
+Foundations may be taught by an assigned external resource. Choose native,
+external or blended instruction deliberately; a citation alone is not an assignment.
+For external instruction, give the exact unit, what to learn there, prerequisites,
+access constraints and a return task. Keep local orientation and application; do
+not duplicate a good tutorial to satisfy a self-contained-prose preference.
+If required material is inaccessible, select a usable alternative or mark the
+route blocked. A native replacement is an option, not a mandatory second textbook.
 A course may teach one small subject or a large curriculum. Use a structure
 that achieves the reader goal without padding or omitting necessary
 prerequisites and distinct problem families.
@@ -88,4 +94,4 @@ in writer packets.
 Write and review complete learner-facing passages, including the assembled
 prompt, attachments and feedback: state each given once, introduce unfamiliar
 notation and units before use, and keep whole equations inside math spans.
-Make answering convenient: accept reasonable approximations and require only the information and form needed to demonstrate the learning goal.
+Make answering convenient: accept reasonable approximations and require only the information and form needed to demonstrate the learning goal. Prefer choices for finite classifications when wording is not the skill; otherwise accept reasonable text variants, including wording used in the prompt or labels. During review, check those inputs against the answer key.

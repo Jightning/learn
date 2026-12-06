@@ -62,6 +62,8 @@ changed items and context. Acceptance requires a fresh screen or full packet
 for every current changed or affected item. The writer correction handoff does not include
 `finish`; reviewer validation is the next paired step.
 
+New or substantially revised lessons need a learning route in the teaching plan
+(`authoring/plan.md`); review records current reader judgments before acceptance.
 Target one complete writing pass from the teaching plan. Load shared rules once
 per writer context; read local prerequisite anchors and selected format recipes.
 Run a format smoke check for unfamiliar shapes, not a recurring model handoff.

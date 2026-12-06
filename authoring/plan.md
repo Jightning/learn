@@ -149,3 +149,61 @@ criteria/weight exceptions in `questions/assessment.yaml`; tools derive
 bookkeeping. Ambiguous mappings stay explicit for review. Approve the expanded
 blueprint and source-to-type/type-to-source coverage before claiming readiness.
 Do not infer exam weights from question counts.
+
+## Learning route: required for new or substantially revised lessons
+
+For new plans set `teachingRouteRequired: true`. When migrating, list untouched
+existing lesson IDs in `teachingRouteLegacy`; remove an ID when revising that
+lesson. New appended lessons automatically require routes. A specific ID list
+in `teachingRouteRequired` is also supported for a bounded migration.
+Use `teaching.route` below alongside the existing outcome/requires/practice brief.
+The CLI rejects missing decisions before drafting. Keep this local, not a second
+course outline. A resume mention is topic familiarity, not an established mental
+model of a framework/tool; distinguish exact assumed concepts from introductions.
+
+```yaml
+teachingRouteRequired: [s1-1]
+# Inside that lesson's existing teaching brief:
+# route:
+#   mode: external # native | external | blended
+#   opening: The learner is building an editable list of saved automation runs.
+#   assumed: [JavaScript functions, HTML lists]
+#   introduce: [React component, component state, identity]
+#   localRole: Orient the example, link the instruction, then apply it to reorder bugs.
+#   resources:
+#     - url: https://react.dev/learn/your-first-component
+#       unit: Components: UI building blocks through Defining a component
+#       purpose: Establish what a React component is before reasoning about its state.
+#       checked: '2026-11-12'
+#       access: Public text and interactive examples; installation not required to read.
+#   structure:
+#     - {title: What screen are we building?, job: Orient the learner before naming rows.}
+#     - {title: Learn components, job: Assign the selected resource and stopping point.}
+#     - {title: Predict a changed screen, job: Check application on return.}
+```
+
+`practice` names the changed task and expected reasoning; `representation` still
+selects a useful diagram/table when needed. Structure titles express the question
+or distinction, and jobs specify paragraph/list/steps/diagram where it helps.
+Use bold first-use terms, ordered steps for sequences and lists for parallel
+choices; avoid arbitrary decoration quotas. Check the resource's actual unit
+and prerequisites before recording `checked`; the date is a declaration, not
+network verification. A native route uses `resources: []` when no assigned reading
+is needed and explains its local teaching role. External reading is part of the
+main learning sequence, not optional further reading hidden in metadata.
+
+## Assignments that demonstrate ability
+
+For assignment-based courses set `assignmentRequired: true`. Routed lessons then
+need `teaching.assignment` with nonempty `capability`, `task`, `success`,
+`transfer`, `assistance`, `setup`, and `selection` decisions. Untouched legacy
+lessons remain unmigrated. Reuse this compact object in the existing packet;
+`practice` names the immediate attempt and the assignment explains its evidence.
+Select the smallest task that exposes the target gap, preferring existing good
+exercises/labs. Reuse projects across skills only with separate checks per skill.
+Specify observable behavior and a fresh independent variation, not merely a
+finished artifact. AI-assisted construction can coexist with independent
+change/debug/explanation checks. Verify external access and exact units; calibrate
+numeric targets against a fixed split, baseline, metric and compute budget before
+release. An arbitrary score, leaderboard place, problem count or report is not a
+mastery criterion. Pending calibration must remain explicit unfinished work.

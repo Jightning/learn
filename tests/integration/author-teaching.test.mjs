@@ -99,6 +99,20 @@ for (const [mode, handoff] of [["single", "direct"], ["paired", "auto"], ["paire
       assert.match(run("status"), /stage: finish/);
       run("finish");
       assert.match(run("status"), /stage: complete/);
+      // Per-subsection declarations cannot bypass the current route judgment.
+      const acceptedPlan = readFileSync(planPath, "utf8");
+      plan.teachingRouteRequired = ["s1-1"];
+      plan.lessons[0].teaching.route = {
+        mode: "native", opening: "Mix two drinks to reason about concentration.",
+        assumed: ["arithmetic"], introduce: ["concentration"], localRole: "Teach through a mixture.",
+        resources: [], structure: [{ title: "What changes when water is added?", job: "Trace amount and volume." }]
+      };
+      writeFileSync(planPath, YAML.dump(plan));
+      rmSync(join(ws, ".author/probe/review.yaml"), { force: true });
+      const bypass = call("finish");
+      assert.notEqual(bypass.status, 0);
+      assert.match(bypass.stdout + bypass.stderr, /teachingRoutes review/);
+      writeFileSync(planPath, acceptedPlan);
       requiredFamily.assessmentRequired = false;
       writeFileSync(familyPath, YAML.dump([requiredFamily]));
       const pack = spawnSync(process.execPath, [join(root, engine, "pack.mjs"), "probe"],

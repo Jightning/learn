@@ -7,6 +7,8 @@ Other shapes: `list`, `table`, `code`, `math`, `figure`, `image`, `slides`, `att
 See formats/blocks.md for syntax and compact capabilities.
 
 Keep a coherent explanation or worked case together, with a specific title.
+Make new terms recognizable with first-use emphasis; title blocks by the learner
+question or distinction, not generic labels such as “Context” or “Example”.
 Start a unit when the concept or job changes; minor terminology can stay inline.
 Use labeled items/tables for parallel cases and `ordered: true` for sequential
 reasoning. Each unfamiliar step needs its action and reason. Comparisons

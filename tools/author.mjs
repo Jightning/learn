@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { learningRouteReviews } from "./lib/author-learning-route.mjs";
 import { resolveAuthorQuiz } from "./lib/author-bank.mjs";
 /* Course commands select whole rules and exact sources, track workflow and
    structural progress, and never run a model. Policy lives in authoring/. */
@@ -746,6 +747,11 @@ const commands = {
     const refuse = message => { rmSync(marker("finish"), { force: true }); fail(`not finished: ${message}`); };
     const p = progress();
     const review = readReview(stateDir);
+    const routePlan = readPlan(courseDir).data;
+    if (routePlan.teachingRouteRequired || (routePlan.lessons || routePlan.subsections || []).some(l => l.teaching?.route)) {
+      try { learningRouteReviews(reviewIndex(courseDir, stateDir), null, review); }
+      catch (error) { refuse(error.message); }
+    }
     if (review) {
       if (review.status !== "accepted") refuse("consolidated issues still need reviewer acceptance");
       if (changedItems(review.accepted, reviewIndex(courseDir, stateDir)).length)

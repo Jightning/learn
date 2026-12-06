@@ -1,4 +1,5 @@
 /* Lesson-local teaching decisions and bounded evidence for prerequisite handoffs. */
+import { validateLearningRoute, requiredLearningRoutes } from "./author-learning-route.mjs";
 import { createHash } from "node:crypto";
 import { parseFile } from "./load.mjs";
 import { isOptional } from "../../src/lib/tiers.js";
@@ -39,6 +40,8 @@ function validateBrief(brief, lessonId) {
 /** Validate optional lesson briefs against existing curriculum and reading order. */
 export function indexTeaching(plan) {
   const lessons = list(plan.data.lessons ?? plan.data.subsections);
+  const requiredRoutes = requiredLearningRoutes(plan.data);
+  for (const lesson of lessons) if (requiredRoutes.includes(lesson.id) || lesson.teaching?.route) validateLearningRoute(lesson, plan.data.assignmentRequired === true);
   const objectives = new Set(list(plan.data.objectives).map(idOf).filter(Boolean));
   const concepts = new Set(list(plan.data.concepts).map(idOf).filter(Boolean));
   const allowed = new Set([...objectives, ...concepts]);
@@ -104,6 +107,8 @@ function evidenceBlocks(subsection, idsWanted) {
 /** Compact original teaching evidence for direct prerequisites only. */
 export function teachingPacket({ plan, subsection, subsections = [], assigned = [], index = indexTeaching(plan) }) {
   const lesson = index.lessons.find(item => item.id === subsection?.id);
+  if (!lesson && plan.data.teachingRouteRequired === true)
+    throw new Error(`lesson ${subsection?.id} needs a plan entry and learning route before drafting`);
   const brief = lesson?.teaching;
   if (!brief) return {};
   const courseOutline = index.lessons.map(item => ({

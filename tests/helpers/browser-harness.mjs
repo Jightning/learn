@@ -19,7 +19,7 @@ const MIME = {
 };
 
 /** Serve dist/ on a free port. Returns { origin, close }. */
-export async function serveDist(root) {
+export async function serveDist(root, host) {
   const dist = join(root, "dist");
   if (!existsSync(join(dist, "index.html")))
     throw new Error("dist/ not built. run: npm run build");
@@ -41,7 +41,7 @@ export async function serveDist(root) {
     createReadStream(file).pipe(res);
   });
 
-  await new Promise(r => server.listen(0, r));
+  await new Promise(r => server.listen(0, host, r));
   return {
     origin: `http://localhost:${server.address().port}`,
     close: () => server.close()

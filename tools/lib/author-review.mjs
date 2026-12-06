@@ -1,3 +1,4 @@
+import { learningRouteReviews } from "./author-learning-route.mjs";
 /* Stable review identity and deterministic packets. Hashes stay in private
    state; models see original excerpts, IDs and human-readable change kinds. */
 import { existsSync, writeFileSync, mkdirSync, readdirSync } from "node:fs";
@@ -365,7 +366,7 @@ export function saveIssues(state, index, report) {
   }
   const old = readReview(state);
   if (old && old.status !== "accepted") throw new Error("finish the saved review before replacing its issue baseline");
-  const review = { status: "issues", baseline: index, issues, ...(old?.accepted ? { accepted: old.accepted } : {}), ...(old?.exceptions ? { exceptions: old.exceptions, exceptionVersions: old.exceptionVersions, inventoryExceptions: old.inventoryExceptions, inventoryExceptionVersions: old.inventoryExceptionVersions } : {}) };
+  const review = { status: "issues", baseline: index, issues, ...(old?.accepted ? { accepted: old.accepted, learningRoutes: old.learningRoutes } : {}), ...(old?.exceptions ? { exceptions: old.exceptions, exceptionVersions: old.exceptionVersions, inventoryExceptions: old.inventoryExceptions, inventoryExceptionVersions: old.inventoryExceptionVersions } : {}) };
   save(join(state, "review.yaml"), review);
   save(join(state, "corrections.yaml"), { items: issues });
   return review;
@@ -403,8 +404,9 @@ export function saveCorrections(state, index, report) {
 
 export function acceptReview(state, index, report = null) {
   const review = readReview(state);
+  const learningRoutes = learningRouteReviews(index, report, review);
   const supplied = report?.exceptions;
-  if (report && !report.exceptions && !report.inventoryExceptions) throw new Error("review report needs exceptions or inventoryExceptions mapping");
+  if (report && !report.exceptions && !report.inventoryExceptions && !report.teachingRoutes) throw new Error("review report needs exceptions, inventoryExceptions or teachingRoutes mapping");
   if (supplied && (typeof supplied !== "object" || Array.isArray(supplied))) throw new Error("review report needs exceptions mapping");
   const exceptions = {}, exceptionVersions = {};
   for (const [id, exception] of Object.entries(supplied ?? review?.exceptions ?? {})) {
@@ -440,7 +442,7 @@ export function acceptReview(state, index, report = null) {
     const path = join(state, "review-views.yaml"), views = existsSync(path) ? parseFile(path) : {};
     for (const e of index.entries) if (!currentReviewView(views[e.id], e, index))
       throw new Error(`review ID ${e.id} needs current screen or packet before acceptance`);
-    save(join(state, "review.yaml"), { status: "accepted", accepted: index, baseline: index, issues: [], exceptions, exceptionVersions, ...inventory() });
+    save(join(state, "review.yaml"), { status: "accepted", accepted: index, baseline: index, issues: [], learningRoutes, exceptions, exceptionVersions, ...inventory() });
     return;
   }
   if (!["recheck", "accepted"].includes(review.status)) throw new Error("record correction results, then re-review affected evidence before acceptance");
@@ -459,6 +461,6 @@ export function acceptReview(state, index, report = null) {
   }
   if (!review.accepted) for (const e of index.entries) if (!currentReviewView(views[e.id], e, index))
     throw new Error(`review ID ${e.id} needs current screen or packet before acceptance`);
-  review.status = "accepted"; review.accepted = index; review.exceptions = exceptions; review.exceptionVersions = exceptionVersions; Object.assign(review, inventory());
+  review.status = "accepted"; review.learningRoutes = learningRoutes; review.accepted = index; review.exceptions = exceptions; review.exceptionVersions = exceptionVersions; Object.assign(review, inventory());
   save(join(state, "review.yaml"), review);
 }

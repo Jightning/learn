@@ -50,8 +50,9 @@ const clean = p => p.replace(/^\.?\//, "").replace(/\\/g, "/");
    is not a mistake worth guessing the intent of. */
 const junk = p => !p || p.endsWith("/") || /(^|\/)(\.|__MACOSX|node_modules)/.test(p);
 const hostile = p => p.startsWith("/") || p.split("/").includes("..");
-// Authoring evidence stays on disk, as it does in the course packer.
-const source = p => clean(p).split("/").includes("sources");
+// Skip known non-course trees before reads or inflation, as the packer does.
+const EXCLUDED = new Set(["sources", ".next", "node_modules"]);
+const excluded = p => clean(p).split("/").some(part => EXCLUDED.has(part));
 
 function build(entries) {
   const kept = entries.filter(e => !junk(clean(e.path)));
@@ -80,7 +81,7 @@ export async function fromFolder(fileList) {
   for (const f of fileList) {
     const path = f.webkitRelativePath || f.name;
     if (hostile(clean(path))) throw new Error(`unsafe path: ${path}`);
-    if (source(path)) continue;
+    if (excluded(path)) continue;
     if (++count > MAX_FILES) throw new Error(tooManyFiles(count));
     if (f.size > MAX_ENTRY) throw new Error(oversizedEntry(path));
     total += f.size;
@@ -107,7 +108,7 @@ export async function fromZip(file) {
     const path = entry.name;
     if (hostile(clean(path))) throw new Error(`unsafe path: ${path}`);
     // Not starting this entry skips it without inflating or retaining its data.
-    if (source(path)) return;
+    if (excluded(path)) return;
     if (++count > MAX_FILES) limit(tooManyFiles(count));
     const ignored = junk(clean(path));
     /* Local ZIP headers normally declare the uncompressed size. Reject it
@@ -167,6 +168,6 @@ export async function fromJSON(file) {
   if (!files || typeof files !== "object" || Array.isArray(files))
     throw new Error("expected a map of file paths to text");
   for (const p of Object.keys(files)) if (hostile(p)) throw new Error(`unsafe path: ${p}`);
-  files = Object.fromEntries(Object.entries(files).filter(([p]) => !source(p)));
+  files = Object.fromEntries(Object.entries(files).filter(([p]) => !excluded(p)));
   return { id: file.name.replace(/\.course\.json$/, "").replace(/\.json$/, ""), files };
 }

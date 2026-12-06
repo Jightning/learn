@@ -43,7 +43,7 @@ test("ZIP bomb and oversized folder are refused by the import dialog", async () 
   }
 });
 
-test("folder, ZIP, and JSON imports retain lessons and assets without storing sources", async () => {
+test("folder, ZIP, and JSON imports retain lessons and assets without sources or generated lab files", async () => {
   const temp = await mkdtemp(join(tmpdir(), "course-import-sources-"));
   const files = {
     "course.json": JSON.stringify({ code: "SOURCES", title: "Source-free import" }),
@@ -61,6 +61,15 @@ test("folder, ZIP, and JSON imports retain lessons and assets without storing so
   await mkdir(join(folder, "sources"));
   await writeFile(join(folder, "sources/book.pdf"), Buffer.alloc(9 * 1024 * 1024));
   await writeFile(join(folder, "sources/extracted.txt"), "Source text");
+  const generated = {
+    "labs/r-b14/.next/static/chunks/main-app.js": "x".repeat(2 * 1024 * 1024 + 1),
+    "labs/r-b14/.next/server/routes.json": "{}",
+    "labs/r-b14/node_modules/package/package.json": "x".repeat(2 * 1024 * 1024 + 1)
+  };
+  for (const [path, text] of Object.entries(generated)) {
+    await mkdir(dirname(join(folder, path)), { recursive: true });
+    await writeFile(join(folder, path), text);
+  }
   const server = await serveDist(ROOT);
   const browser = await chromium.launch();
   try {
@@ -72,15 +81,18 @@ test("folder, ZIP, and JSON imports retain lessons and assets without storing so
         await page.locator('.modal .cio input[data-folder]').setInputFiles(folder);
       } else {
         const entries = {
-          ...files, "sources/book.pdf": "x".repeat(3 * 1024 * 1024),
+          ...files, ...generated, "sources/book.pdf": "x".repeat(3 * 1024 * 1024),
           "sources/extracted.txt": "Source text",
           "assets/dot.svg": `data:image/svg+xml;base64,${Buffer.from(files["assets/dot.svg"]).toString("base64")}`
         };
         const buffer = mode === "json" ? Buffer.from(JSON.stringify(entries)) : Buffer.from(zipSync({
           ...Object.fromEntries(Object.entries(files).map(([p, text]) => [`source-test/${p}`, Buffer.from(text)])),
+          ...Object.fromEntries(Object.entries(generated).map(([p, text]) => [`source-test/${p}`, Buffer.from(text)])),
           "source-test/sources/book.pdf": new Uint8Array(9 * 1024 * 1024),
           "source-test/sources/extracted.txt": Buffer.from("Source text")
         }, { level: 0 }));
+        if (mode === "json") assert.ok(buffer.length < 8 * 1024 * 1024,
+          "JSON fixture must fit the raw-file limit to exercise excluded entries");
         await page.locator('.modal .cio input[accept*="zip"]').setInputFiles({
           name: `source-test.${mode === "json" ? "course.json" : "zip"}`,
           mimeType: mode === "json" ? "application/json" : "application/zip", buffer

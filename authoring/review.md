@@ -167,3 +167,38 @@ It is not a quota and never forces padding. Reasons are tied to the current
 type and sibling revisions; changed answers/groups need a fresh judgment.
 Routine duplicate leads alone do not require exception boilerplate. Keep
 learner limitations visible even when the private review accepts the scope.
+
+## Learning-route acceptance
+
+Lessons with `teaching.route` require `teachingRoutes` in the existing reviewed
+report. Read the introduction alone first, before later explanations and answers;
+then trace the assigned resource and changed task. For each lesson, record short
+original locators and conclusions under `opening`, `foundations`, `resource`,
+`structure`, and `transfer`. Use `resource` to explain native instruction when no
+external unit is assigned. Example shape: `teachingRoutes: {s1-1: {opening: ...,
+foundations: ..., resource: ..., structure: ..., transfer: ...}}`. This can share
+the report with existing inventory/teaching exceptions. Entries are tied to the
+current lesson, reader, sources, prerequisites and placed questions; relevant edits
+require fresh judgments. Unchanged accepted routes reuse their judgments.
+
+An opening must establish the subject and situation without later-text rescue:
+“editable row” cannot establish what application or framework is being taught;
+“Dockerfile” cannot substitute for introducing Docker and its purpose. Check
+actual text rather than filling gaps from expertise. For external routes verify
+that the required link, exact unit, learning purpose and return task are visible
+in the reader, in order. Do not accept only source metadata or a generic homepage.
+Inspect rendered structure: descriptive headings, distinct steps/alternatives,
+recognizable new terms and an interpreted visual where relationships need one.
+Do not award quality for counts of bold words, blocks or diagrams. Record concrete
+issues when these fail; a nonempty report is still a judgment, not automatic
+semantic proof. One representative cold reading before bulk work calibrates the
+approach; reuse it in formal review rather than adding per-lesson model handoffs.
+
+For an assignment-based route, the existing `transfer` judgment must also inspect
+`teaching.assignment`: does the task test the named ability, do observable success
+checks discriminate wrong solutions, and can the learner handle the fresh variant
+under the stated assistance policy? Verify a numeric target against the frozen
+baseline/split and confirm external access. A nonempty assignment object only
+passes structure; an uncalibrated target, inaccessible dataset, or generated
+artifact without independent performance cannot establish assignment readiness.
+Reuse the same review; do not add an assignment-audit agent or recurring report.

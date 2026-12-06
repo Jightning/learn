@@ -55,7 +55,7 @@ export default function Sidebar({ course, cid, rest, here, open, onNavigate, onT
   /* the primer belongs to the section it introduces, so the rail marks it too */
   const target = rest && rest.startsWith("primer/") ? rest.slice(7) : rest;
   const activeSec = target && target.startsWith("s") ? target.split("-")[0] : null;
-  const curNum = activeSec ? Number(activeSec.slice(1)) : 0;
+  const curNum = course.sections.find(s => s.id === activeSec)?.num || 0;
 
   const top = [
     ["", "Overview", IconStart, !rest],

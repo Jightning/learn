@@ -63,6 +63,44 @@ test("excluding sources does not allow unsafe paths", async () => {
   await assert.rejects(fromJSON(new File(['{"sources/../book.txt":"x"}'], "course.json")), /unsafe path/);
 });
 
+test("folder build output and dependencies are excluded before reads and limits", async () => {
+  const files = [folderFile("course.yaml", 12, async () => "title: Test\n"),
+    ...Array.from({ length: 501 }, (_, i) => folderFile(
+      `labs/r-b14/${i % 2 ? 'node_modules/package' : '.next/static/chunks'}/${i}.js`,
+      9 * MB, () => { throw new Error("generated file was read"); }))];
+  assert.deepEqual((await fromFolder(files)).files, { "course.yaml": "title: Test\n" });
+});
+
+test("ZIP build output and dependencies are skipped before inflation and limits", async () => {
+  const entries = {
+    "course/course.yaml": new TextEncoder().encode("title: Test\n"),
+    "course/labs/r-b14/.next/static/chunks/main-app.js": new Uint8Array(9 * MB),
+    "course/labs/r-b14/node_modules/package/index.js": new Uint8Array(3 * MB),
+    ...Object.fromEntries(Array.from({ length: 501 }, (_, i) =>
+      [`course/labs/r-b14/node_modules/package/${i}.json`, new Uint8Array(1)]))
+  };
+  assert.deepEqual((await fromZip(zipFile(entries))).files, { "course.yaml": "title: Test\n" });
+});
+
+test("JSON drops build output and dependencies but keeps similarly named lesson files", async () => {
+  const kept = { "course.yaml": "title: Test\n", "labs/next.json": "{}",
+    "labs/node_modules-guide.md": "Install instructions" };
+  const course = await fromJSON(new File([JSON.stringify({ ...kept,
+    "labs/r-b14/.next/server/routes.json": "generated",
+    "labs/r-b14/node_modules/package/package.json": "dependency"
+  })], "course.course.json"));
+  assert.deepEqual(course.files, kept);
+});
+
+test("excluding generated directories still rejects path traversal", async () => {
+  for (const dir of [".next", "node_modules"]) {
+    const path = `labs/${dir}/../course.yaml`;
+    await assert.rejects(fromFolder([folderFile(path, 1, () => {})]), /unsafe path/);
+    await assert.rejects(fromZip(zipFile({ [`course/${path}`]: new Uint8Array(1) })), /unsafe path/);
+    await assert.rejects(fromJSON(new File([JSON.stringify({ [path]: "x" })], "course.json")), /unsafe path/);
+  }
+});
+
 test("a highly compressible ZIP entry is refused before inflation", async () => {
   const file = zipFile({ "course/course.yaml": new Uint8Array(2 * MB + 1) });
   assert.ok(file.size < MB);
