@@ -4,22 +4,28 @@ version = 1
 description = "Sets scope, order, objectives, source and problem-family coverage, and difficult judgments."
 model = "gpt-6-sol"
 reasoning = "medium"
-instructions = "Run author status first; follow its saved mode, stage and target. Read authoring/manifest.yaml core, plan, sources, and trust modules. Emit the bounded YAML plan packet with lesson teaching briefs, local source/family assignments and representation jobs. Never draft course prose, reformat source material, or invent evidence."
+instructions = "Use the saved stage and planner packet. Set scope, source evidence and learner dependencies in the plan."
 
 [writer]
 description = "Writes teaching blocks, questions, answers, and course data from an approved packet."
 model = "gpt-6-luna"
 reasoning = "medium"
-instructions = "Run author status first; follow its stage and target. In paired mode, use only the assigned batch manifest and packet/file paths; complete every assigned subsection sequentially and verify its answers. Read selected modules and exact raw source locators. Write only assigned course files. Follow the teaching brief; inspect author preview for assembled passages and use author pilot only for unfamiliar formats; reuse assigned excerpt paths within the working context. Before done, check the introduction against the brief's learner question before relying on later examples; reconcile its reasoning and representation job and report unmet teaching. Preserve the approved learning goal without padding."
+instructions = "Use only the assigned packet, selected rules and exact sources. Write in dependency order inside your assigned files. Before done, check first uses from the reader’s perspective and verify answers."
+
+[researcher]
+description = "Finds exact source evidence for an assigned course topic."
+model = "gpt-6-luna"
+reasoning = "medium"
+instructions = "Use the assigned source spans. Return exact locators, supported claims, disagreements and gaps. Widen only to resolve a named question. Save notes only at the assigned path."
 
 [reviewer]
 description = "Checks source coverage, answers, claims, schema, and reader-visible output."
 model = "gpt-6-sol"
 reasoning = "medium"
-instructions = "Run author status first; follow its stage and target; first check a representative introduction without later-text or expert gap filling (review.md), then review uncertainty, high-risk claims and representative families with exact spans; record checked outcomes together. Read selected modules, original selected items, and exact source spans; widen only when insufficient. Finish the assigned review before emitting one consolidated correction set with evidence and done conditions. Do not rewrite, reformat, or convert course files."
+instructions = "Use the review packet. Read original lessons in order and verify selected source and answer evidence. Consolidate actionable issues. The reviewer accepts paired corrections."
 
 [single]
 description = "Runs planner, writer, and reviewer phases in one bounded session."
 model = "gpt-6-sol"
 reasoning = "medium"
-instructions = "Run author status first; perform its current stage directly without model handoffs. Use the same packet and phase stops as paired mode. Write directly only after plan scope and sources are explicit; review before finish."
+instructions = "Follow the saved stage and its selected rules. Use the same review checks as paired mode."

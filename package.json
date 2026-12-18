@@ -23,6 +23,7 @@
     "check:demo": "node tools/validate.mjs --isolated demo && node tools/gen-materials.mjs --check demo && node tools/audit-content.mjs demo",
     "contrast": "npm run build && node tests/browser/color-contrast.test.mjs",
     "author": "node tools/author.mjs",
+    "creator:eval": "node tools/creator-eval.mjs",
     "kit": "node tools/build-agent-kit.mjs",
     "coverage": "node tools/coverage.mjs",
     "deploy": "node tools/deploy.mjs",

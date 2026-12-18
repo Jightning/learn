@@ -9,7 +9,6 @@ import { readAuthorBank, bankMatrix } from "./author-bank.mjs";
 import { readAuthorMastery } from "./author-mastery.mjs";
 import { digest } from "./digest.mjs";
 import { parseFile } from "./load.mjs";
-import { isOptional } from "../../src/lib/tiers.js";
 import { readPlan, fingerprint, packetText, fileHash } from "./author-packets.mjs";
 
 const list = x => x == null ? [] : Array.isArray(x) ? x : [x];
@@ -254,7 +253,7 @@ export function screenPackets(index, plan, { section, changed = false, review, m
     ...(pending ? review.issues.flatMap(i => i.targets) : [])];
   if (!pending) seeds.splice(0, seeds.length, ...delta.map(d => d.id));
   let entries = changed ? affectedItems(index, seeds, baseline) : index.entries;
-  if (section) entries = entries.filter(e => e.section === section || !e.section);
+  if (section) entries = entries.filter(e => e.section === section);
   const bySection = new Map();
   for (const e of entries) {
     const key = e.section || "curriculum";
@@ -269,7 +268,7 @@ export function screenPackets(index, plan, { section, changed = false, review, m
   }
   if (changed) for (const deletion of delta.filter(d => d.change === "deleted")) {
     const old = baseline.entries.find(e => e.id === deletion.id);
-    if (section && old.section && old.section !== section) continue;
+    if (section && old.section !== section) continue;
     const key = old.section || "curriculum", omitted = [], item = publicItem(old);
     item.content = excerpt(item.content, omitted); item.change = "deleted";
     if (omitted.length) item.truncated = omitted;
@@ -278,34 +277,27 @@ export function screenPackets(index, plan, { section, changed = false, review, m
   }
   const packets = [];
   for (const [key, items] of bySection) {
-    const outline = index.entries.filter(e => e.section === key && e.kind === "block").slice(0, 20).map(e => ({ id: e.id, subsection: e.sub,
-      ...(e.content.term ? { defines: String(e.content.term).slice(0, 100) } : {}) }));
-    const header = { ...envelope, phase: "review", section: key, purpose: "Screen original excerpts; expand IDs before source or answer judgments.",
-      context: contextPath, outline, ...(changed ? { issueReport: issuePath } : {}) };
-    if (Buffer.byteLength(packetText(header)) > maxBytes / 2) delete header.outline;
+    const header = { ...envelope, phase: "review", section: key,
+      context: contextPath, ...(changed ? { issueReport: issuePath } : {}) };
     if (Buffer.byteLength(packetText(header)) > maxBytes) throw new Error("screen header exceeds byte budget");
+    const packet = (items, part) => {
+      const reading = [...new Map(items.filter(i => i.subsection && i.change !== "deleted")
+        .map(i => [i.subsection, { subsection: i.subsection, target: i.target }])).values()];
+      return { ...header, part, ...(reading.length ? { reading } : {}), items };
+    };
     let chunk = [], part = 1;
     for (const item of items) {
-      if (Buffer.byteLength(packetText({ ...header, items: [item] })) > maxBytes)
+      if (Buffer.byteLength(packetText(packet([item], part))) > maxBytes)
         throw new Error(`screen item ${item.id} exceeds byte budget; request its full ID packet`);
-      if (chunk.length && Buffer.byteLength(packetText({ ...header, items: [...chunk, item] })) > maxBytes) {
-        packets.push({ ...header, part: part++, items: chunk }); chunk = [];
+      if (chunk.length && Buffer.byteLength(packetText(packet([...chunk, item], part))) > maxBytes) {
+        packets.push(packet(chunk, part++)); chunk = [];
       }
       chunk.push(item);
     }
-    if (chunk.length) packets.push({ ...header, part, items: chunk });
+    if (chunk.length) packets.push(packet(chunk, part));
   }
   if (changed && !packets.length) packets.push({ ...envelope, phase: "review", purpose: "Check issue resolution evidence.", issueReport: issuePath, context: contextPath, items: [] });
   return packets;
-}
-
-export function reviewContext(index, plan) {
-  return { reader: plan.data.reader || {}, lessons: plan.data.lessons || plan.data.subsections || [],
-    ...(index.bankCoverage ? { bankCoverage: index.bankCoverage } : {}),
-    ...(index.blueprints ? { blueprints: index.blueprints } : {}),
-    map: index.entries.map(e => ({ id: e.id, kind: e.kind, ...(e.sub ? { subsection: e.sub } : {}),
-      ...(e.kind === "block" ? { order: e.position, optional: isOptional(e.content) } : {}),
-      ...(e.content.term ? { defines: e.content.term } : {}), references: references(e) })) };
 }
 
 function currentReviewView(view, entry, index) {

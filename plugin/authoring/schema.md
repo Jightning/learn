@@ -1,93 +1,37 @@
-# Course data shape
+# Course data
 
-The current course shape is positional: `sections/NN-slug/_section.yaml` and
-one subsection YAML file per reader-facing subsection. `course.yaml` holds
-identity and state; `categorize/{objectives,families,concepts}.yaml` owns new
-curriculum definitions. `questions/`, `categories/`, `materials/`, and `assets/`
-hold their named artifacts. Questions use typed `response:` values; small
-courses can keep them inline, while reusable questions use stable bank IDs.
-
-Run `node tools/author.mjs index <course>` after drafting. It assigns missing
-`authorId` values to blocks, quiz items and practice items. Metadata must already
-have named `id` values for planning references; the index reuses those names and
-gives the plan the reserved review handle `author-plan`. IDs must be unique
-across the course; use distinct objective/family/concept names. Existing IDs
-are preserved through edits. Do not invent positional IDs. Indexing serializes
-only files missing IDs, so YAML presentation/comments in those files may be
-normalized once; it never asks a model to reformat the course.
+Use `course.yaml`, `sections/NN-slug/_section.yaml`, and one YAML or JSON file per
+subsection. New curriculum definitions live in
+`categorize/{objectives,families,concepts}.yaml`. Use selected format recipes.
+For example:
 
 ```yaml
-# subsection
-title: <title>
+title: A descriptive lesson title
 blocks:
   - t: def
-    term: <term>
-    source: <exact source or unverified/generated>
-    sourceReview: sourced # only after checking the named origin; otherwise disclosed
-    core: <one opening claim>
-    h: <development>
+    term: Voltage
+    source: <checked origin or disclosed generated/unverified provenance>
+    sourceReview: sourced # use disclosed for explicit uncertainty
+    h: |-
+      <p>Explain the idea: start with what the learner can observe.</p>
 quiz:
-  - type: <skill identity>
-    concept: <concept key>
-    objectives: [obj-1]
-    family: family-1
-    q: <prompt>
-    response: {kind: self, model: <checked answer>}
-    verified: true # only after independently working out the answer
+  - type: <skill label>
+    concept: <existing concept key>
+    q: |-
+      <p>Ask for a decision taught in the lesson.</p>
+    response:
+      kind: self
+      model: |-
+        Give the checked answer and reasoning.
+    verified: true # only after independently solving it
 ```
 
-`core:` is an optional opening that belongs to the full reading and can also
-serve Notes. `gist:` is an optional separate summary shown in Notes, absent
-from full reading. A block may use either or neither, but not both; a `def`,
-`key`, or `trap` still has `source:`. Keep essential teaching in the full
-reading path; these fields do not replace the block's development.
-Define a term once where first needed; a subsection need not repeat a `def`.
-Every inline quiz has `type`, `q`,
-`response`, and a resolvable `concept`. Teaching blocks and inline questions carry
-their approved `objectives:` and `family:` (or `families: [...]` for genuinely
-shared assessment) tags when the packet supplies them;
-these tags make source-family coverage auditable without duplicating prose.
-Record checked source origins and answer verification while writing; leaving
-their publish fields absent creates avoidable repair work. Markers never replace
-the actual checks or the reviewer's independent checks.
+Tag blocks and questions with the approved objectives and families.
+Use a checked response when it fits, accepting equivalent answers. The
+question recipe owns retries and syntax. Keep essential teaching out of optional
+blocks and Notes-only `gist`. Use the bank recipe for reusable questions and
+`questions/aliases.yaml` migration when preserving existing history.
 
-Choose a checked response when it fits the intended performance; reserve `self`
-for answers without a suitable checker. The selected question format module
-owns answer syntax, normalization, partial criteria, and checker limits.
-
-Use a `cat:` only for a declared category with a boundary and members; use
-secondary lowercase hyphenated `tags:` sparingly. A `label` names one block.
-Do not write interface words, positional IDs, or generated material fields by
-hand when the reader derives them.
-
-Use blocks that serve the planned outcome, in dependency order. No fixed
-opener/definition/rule/example/figure/trap sequence is required. The common
-teaching contract is in `core.md`. An `optional: true` block extends the
-required reading without carrying a needed premise or step. Inspect an
-assembled subsection; use `author pilot` for an unfamiliar format before
-writing it throughout the course.
-
-Questions allow one try by default. To allow more, add `tries: 3` beside
-`q:` and `response:` (not inside `response`). This means three total tries,
-including the first; use a positive integer. The same field works for inline
-and bank questions. See `formats/questions.md` for retry behavior.
-
-Bank courses use ordered `quiz: [q-id]` references and inherited metadata.
-Read `formats/question-bank.md` for bank/type/assessment work; inline questions
-keep the typed shape above. The index assigns bank `id` once and
-reuses it as its review handle.
-
-When moving current typed inline questions into a bank while preserving learner
-history, run `node tools/migrate-question-ids.mjs` with the original and bank
-course snapshots as directed by its usage. Unique prompt/response/tries/stimulus
-matches create stable aliases once in `questions/aliases.yaml`; resolve
-ambiguous matches explicitly. Do not regenerate aliases during routine author
-startup or rewrite learner history. Unknown first-try evidence remains unknown.
-
-## Author comments
-
-Any YAML object may carry `authorComment: <reason, unresolved issue, or revisit condition>`.
-Use it only for context a future pass cannot infer from the content. It survives
-indexing, is ignored by learner search, and is removed from published/packed data.
-Keep course-wide decisions in the plan's existing directives; comments do not
-replace source evidence, verification, or review. Read only relevant comments.
+`author index` assigns missing item IDs and preserves existing ones. Use
+distinct named curriculum IDs. Keep draft uncertainties in `authorComment`
+or lesson directives. The reader strips author comments from published data.

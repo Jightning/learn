@@ -102,35 +102,10 @@ accept scientific notation and fractions; set `allowSymbols: false` to require
 a plain signed decimal (no fractions, exponents, or named constants), including
 on individual numeric fields in `blanks`.
 
-```yaml
-response: {kind: self, model: 'The slope is positive because y increases as x increases.'}
-```
-
-`model` is reader-facing answer content and may include an explanation or worked
-reasoning. Respond directly to the prompt; the card already establishes that
-this is an answer for comparison. For open-ended questions, show the essential
-ideas a correct response needs, allowing valid variations. Use `why` for further
-transfer guidance or discussion of tempting mistakes.
+For open-ended questions, use the [Self-check recipe](question-self.md).
 
 For checked formulas, load [Formula responses](question-formula.md); the writer
 context selects that recipe for `question:formula`.
-
-```yaml
-response:
-  kind: self
-  model: 'Explain the exponential growth.'
-  formulaParsing: true
-  mathSymbols: false
-```
-
-On `self`, `formulaParsing` uses the inline math editor with automatic prose detection,
-including powers/functions such as `e^x` and `sqrt(x)`. `mathSymbols`
-independently adds the insertion toolbar and popup. Both default to false and
-can be enabled separately or together; grading remains self-check. Math appears inside
-the editable input; there is no separate learner preview. Formula responses include
-both features automatically.
-Model answers also honor `formulaParsing`, including inline math in prose;
-Markdown and existing `<m>` notation remain supported.
 
 Choice `why` explains why the tempting wrong choice fails. A question type identifies a skill surface; the concept
 routes retention and review.

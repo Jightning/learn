@@ -29,8 +29,8 @@ test('scope approval guidance reaches planning without loading planner rules int
   const context = loadContext(new URL('../../authoring/', import.meta.url).pathname);
   const planner = selectContext(context, { role: 'planner', phase: 'plan' });
   const writer = selectContext(context, { role: 'writer', phase: 'write' });
-  assert.match(planner.text, /Ask for outline approval/);
-  assert.match(planner.text, /missing exposition is not proof/);
+  assert.match(planner.text, /ask for outline\s+approval/i);
+  assert.match(planner.text, /Missing exposition\s+warrants checking the problems/);
   assert.ok(!writer.modules.some(module => module.id === 'plan'));
   for (const role of ['planner', 'writer', 'reviewer']) {
     const phase = role === 'planner' ? 'plan' : role === 'writer' ? 'write' : 'review';

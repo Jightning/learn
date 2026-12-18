@@ -1,0 +1,28 @@
+id: connected-thermostat
+reader: Knows negative and positive numbers, inequalities, and can read a table. Has never studied feedback, sampling, or hysteresis.
+writer: GPT-6 Luna Medium, prepared course metadata, one writer pass with one checked handoff.
+brief: >-
+  Complete the three numbered draft lessons in the supplied courses/probe
+  workspace. The approved route teaches the present-reading heater rule,
+  then traces a one-tick measurement delay, then uses the previous heater
+  command inside a hysteresis band. Explain the order in which the sensor,
+  controller, and room state update. Use the handout's model and limits.
+  Use at least one worked example and one checked question per lesson.
+  Use the existing lesson concept, objective and family keys. Do not change
+  metadata or add files. At handoff run the production validator once with
+  AUTHOR_WORKSPACE set to your own workspace and report its result. Preserve
+  the handed-back draft even if that check fails.
+lessons: [s1-1, s1-2, s1-3]
+sources:
+  - file: thermostat-source.md
+needs: ['block:p', 'block:ex', 'question:self']
+checkpoints:
+  - id: compare-reading
+    after: s1-1
+    prompt: The target is 19 degrees. With a present reading first of 17, then separately exactly 19, explain the sign of the error, which command the controller sends and why.
+  - id: trace-stale-measurement
+    after: s1-2
+    prompt: A delayed thermostat targets 21 degrees. At tick 0 the room is 21 and at tick -1 it was 19. Trace the commands and actual room temperatures through tick 2. Explain why the heater can be on when the room is already at the target.
+  - id: distinguish-memory-from-delay
+    after: s1-3
+    prompt: The two thresholds are 18 and 22 degrees. Compare the next command when the sensor reads 20 and the previous command was on versus off. Then explain what a reading of exactly 22 does and whether this rule removes a one-tick measurement delay.

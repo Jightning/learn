@@ -7,15 +7,14 @@
   note: The solution form depends on the discriminant.
 ```
 
-Use bare TeX in `tex`. Use a literal block or single-quoted YAML scalar; double
-quoted `\alpha` is a YAML escape. Inline `<m>` is for a phrase, while `math`
+Use bare TeX in `tex`. Inline `<m>` is for a phrase, while `math`
 is for an equation that carries the paragraph's point. State spoken results in
 prose because formulas are not read aloud.
 
-Single-quoted YAML preserves backslashes: use `tex: '\text{error}'`,
-not doubled backslashes before commands. Put multiword labels inside
-`\text{...}` and inspect the displayed formula; syntactically valid TeX can
-still print unintended letters or lose word spacing.
+In YAML, use `tex: '\text{error}'` or a literal block. In scripts, use
+`String.raw` or Python `r"..."` before serialization. Use `\text{...}` for
+words and keep math symbols outside it, as in `3\,\mathrm{k}\Omega` and
+`200\,\mu\mathrm{F}`. Inspect the rendered formula for missing symbols.
 
 Text fields (`core`, `h`, prompts and answer models) need `<m>...</m>`
 around TeX: `<m>e^{2x}</m>` renders, while bare TeX prints literally.

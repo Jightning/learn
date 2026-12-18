@@ -30,7 +30,7 @@ modules:
     roles: [planner, single]
   representations:
     file: representations.md
-    phases: [plan]
+    phases: []
     needs: [representations]
     roles: [planner, writer, single]
   sources:
@@ -66,14 +66,6 @@ modules:
     file: review.md
     phases: [review]
     roles: [reviewer, single]
-  trust:
-    file: trust.md
-    phases: [plan, write, review]
-    roles: [planner, writer, reviewer, single]
-  prose:
-    file: prose.md
-    phases: [write]
-    roles: [writer, single]
   checklist:
     file: checklist.md
     phases: []
@@ -96,18 +88,23 @@ modules:
     roles: [writer, single]
   formats-depth:
     file: formats/depth.md
-    needs: [depth, asides, follows]
+    needs: [formats, depth, asides, follows]
     roles: [writer, single]
   formats-blocks:
     file: formats/blocks.md
     phases: []
     needs: [formats, 'block:p', 'block:def', 'block:key', 'block:trap', 'block:ex', 'block:note', 'block:list', 'block:table', 'block:code', 'block:attempt']
     roles: [writer, single]
-    requires: [blocks, formats-depth, inline]
+    requires: [blocks, inline]
   formats-questions:
     file: formats/questions.md
     phases: []
-    needs: [formats, 'question:single', 'question:multi', 'question:number', 'question:formula', 'question:text', 'question:blanks', 'question:self', 'question:synthesis']
+    needs: [formats, 'question:single', 'question:multi', 'question:number', 'question:formula', 'question:text', 'question:blanks', 'question:synthesis', 'question:options']
+    roles: [writer, single]
+    requires: [questions, inline]
+  formats-question-self:
+    file: formats/question-self.md
+    needs: [formats, 'question:self']
     roles: [writer, single]
     requires: [questions, inline]
   formats-question-formula:
@@ -220,6 +217,6 @@ profiles:
     handoff: auto
 
 phases:
-  plan: [core, plan, representations, sources, trust]
-  write: [core, sources, schema, prose, trust]
-  review: [core, sources, review, trust]
+  plan: [core, plan, sources]
+  write: [core, schema, sources]
+  review: [core, review, sources]

@@ -1,6 +1,14 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { rawMathFragment, unicodeConstructedMathFragment } from "../../tools/lib/raw-math.mjs";
+import { tex } from "../../tools/lib/math.mjs";
+
+test("TeX validation identifies backslashes lost before serialization", () => {
+  const corrupted = JSON.parse(JSON.stringify("t=-\tau\frac{1}{2}"));
+  assert.throws(() => tex(corrupted), /control character.*raw string/i);
+  assert.doesNotThrow(() => tex(JSON.parse(JSON.stringify(String.raw`t=-\tau\frac{1}{2}`))));
+  assert.doesNotThrow(() => tex("a +\r\n b"));
+});
 
 test("detects TeX that would print literally in prose", () => {
   for (const value of ["e^{2x}", "x_n", "x = 2", "Use \\frac{1}{2}", "\\lambda > 0"])

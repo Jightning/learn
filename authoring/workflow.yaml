@@ -5,32 +5,32 @@ stages:
   plan:
     phase: plan
     paired_role: planner
-    action: Inventory sources and problem families; plan prerequisite order, essential reasoning and representation jobs in lesson teaching briefs; write categorize definitions and the compact materials/plan.yaml schedule. Hand off paths to the writer in paired mode.
+    action: Agree scope and write the dependency-ordered lesson routes in materials/plan.yaml.
   migrate:
     phase: write
     paired_role: writer
-    action: Mechanically migrate existing planning artifacts to plan.yaml; preserve approved scope and progress, and flag ambiguous mappings for planner judgment.
+    action: Migrate existing decisions to plan.yaml.
   setup:
     phase: write
     paired_role: writer
-    action: Use the plan and categorize lists to create course metadata, reader-facing concept bodies and subsection files; run author write and author index to record setup and stable IDs.
+    action: Create course metadata and lesson files, then run author write.
   write:
     phase: write
     paired_role: writer
-    action: Run author batch; write assigned members in prerequisite order with connected explanations, representations, practice, verified answers and checked done. Inspect assembled passages; smoke-check unfamiliar formats locally. Complete all course writing before review; batches only bound writer context.
+    action: Write the assigned lessons, check first uses and answers, and run done.
   review:
     phase: review
     paired_role: reviewer
-    action: Screen sections compactly; use full packets for source and math judgments; review answer evidence, high-risk claims and family samples; save one consolidated issues report before corrections.
+    action: Read lesson openings and verify source and answer evidence; consolidate issues.
   correct:
     phase: write
     paired_role: writer
-    action: Apply saved corrections, verify affected answers, run corrected with a separate results report and checked done --all, then return for reviewer recheck.
+    action: Apply saved corrections and run corrected and done --all.
   finish:
     phase: review
     paired_role: reviewer
-    action: Screen changed items and affected context, record acceptance with reviewed, then run global coverage and reader checks once; finish, audit and pack.
+    action: Recheck changes, record acceptance, then finish, audit and pack.
   complete:
     phase: review
     paired_role: reviewer
-    action: Structural finish is recorded; report review evidence and remaining uncertainty. Reopen requested revisions with author redo.
+    action: Report verified outcomes and open issues. Reopen revisions with author redo.

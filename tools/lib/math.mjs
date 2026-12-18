@@ -13,5 +13,8 @@ const OPTS = { throwOnError: true, strict: "ignore", output: "htmlAndMathml" };
 
 /** One fragment of TeX as HTML; throws with a readable message if it will not parse. */
 export function tex(src, display) {
-  return katex.renderToString(String(src).trim(), { ...OPTS, displayMode: !!display });
+  const input = String(src);
+  if (/[\x00-\x08\x0b\x0c\x0e-\x1f]/u.test(input))
+    throw new Error("TeX contains a control character. Use a raw string before serializing to preserve backslashes.");
+  return katex.renderToString(input.trim(), { ...OPTS, displayMode: !!display });
 }

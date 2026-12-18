@@ -21,7 +21,7 @@ import { captureAssessmentRequirements, preserveAssessmentRequirements } from ".
 import { roots as resolveRoots, list, index, outline, loadMap, mapPath } from "./lib/sources.mjs";
 import { ENGINE, WORKSPACE, COURSES, STATE, DOCS, TEMPLATE } from "./lib/paths.mjs";
 import { note } from "./author-log.mjs";
-import { reviewIndex, screenPackets, fullItems, saveIssues, saveCorrections, readReview, acceptReview, affectedItems, changedItems, reviewContext, recordReviewView } from "./lib/author-review.mjs";
+import { reviewIndex, screenPackets, fullItems, saveIssues, saveCorrections, readReview, acceptReview, affectedItems, changedItems, recordReviewView } from "./lib/author-review.mjs";
 
 const est = estimateTokens;
 const context = loadContext(join(ENGINE, "authoring"));
@@ -190,6 +190,18 @@ function progress() {
 }
 
 const thin = u => !u.spine ? "no main-path blocks" : !u.quiz ? "no quiz items" : null;
+function validateLesson(unit) {
+  const file = relative(courseDir, unit.file);
+  const result = runDiagnostic("validate", id);
+  const output = result.stdout || "";
+  const local = output.split("\n").filter(line => line.includes(file) ||
+    line.includes(file.slice("sections/".length)) || line.includes(`${unit.id} "`) || line.includes(`${unit.id}:`));
+  const errors = local.filter(line => /✗/.test(line)).map(line => line.trim());
+  if (result.error || result.signal || (result.status !== 0 && !/✗/.test(output)))
+    errors.push(`validation could not complete: ${(result.stderr || output || result.error?.message || "unknown failure").trim()}`);
+  return { errors, warnings: local.filter(line => /^\s+! /.test(line)) };
+}
+
 function recordLine(path, file, sources = null) {
   const kept = existsSync(path) ? readFileSync(path, "utf8").split("\n")
     .filter(l => l && l.split(":")[0].trim() !== file) : [];
@@ -321,7 +333,7 @@ function briefText(which, reader) {
   return [
     `# ${phase} · ${mode} · context ${context.version}`,
     `Reader:\n${reader.trim()}`,
-    selected.text,
+    flag("--full-spec") ? selected.text : `Read once:\n${selected.modules.map(m => m.path).join("\n")}`,
     ...selected.warnings.map(w => `warning: ${w}`)
   ].join("\n\n");
 }
@@ -359,14 +371,17 @@ const commands = {
 
   screen(overrides = {}) {
     const indexed = reviewIndex(courseDir, stateDir), plan = readPlan(courseDir);
+    const contextPath = join(stateDir, "review-context.yaml");
+    const shared = { reader: plan.data.reader || {}, ...(plan.hash ? { plan: relative(courseDir, plan.path) } : {}) };
     if (indexed.bankCoverage) {
       const { course, errors } = loadCourse(courseDir);
       if (errors.length) fail(errors.join("\n"));
-      indexed.blueprints = Object.values(course.assessmentBlueprints || {}).map(({ version, ...blueprint }) => blueprint);
+      const blueprints = Object.values(course.assessmentBlueprints || {}).map(({ version, ...blueprint }) => blueprint);
+      shared.assessment = join(stateDir, "review-assessment.yaml");
+      writeFileSync(shared.assessment, packetText({ bankCoverage: indexed.bankCoverage, blueprints }));
     }
     const changed = overrides.changed ?? flag("--changed"), paths = [];
-    const contextPath = join(stateDir, "review-context.yaml");
-    writeFileSync(contextPath, packetText(reviewContext(indexed, plan)));
+    writeFileSync(contextPath, packetText(shared));
     const packets = screenPackets(indexed, plan, { section: option("--section"),
       changed, review: readReview(stateDir), contextPath, issuePath: join(stateDir, "corrections.yaml"),
       envelope: { mode, role: defaultRole("review"), rules: selection("review", indexed.entries.some(e => e.kind.startsWith("mastery-") && (!option("--section") || !e.section || e.section === option("--section"))) ? ["mastery"] : []).modules.map(m => m.path) } });
@@ -608,7 +623,6 @@ const commands = {
     const unit = p.d.subs.find(s => s.id === sub);
     if (!unit) fail("pilot needs an existing subsection (--sub sN-M)");
     const result = runDiagnostic("audit-content", "--profile", "publish", "--sub", sub, id);
-    const path = saveDiagnostics();
     const plan = readPlan(courseDir), planIndex = indexPlan(plan), lesson = planIndex.lessons.get(sub);
     const data = resolveAuthorQuiz(courseDir, parseFile(unit.file) || {}), issues = [];
     const objectives = lesson?.objectives || [];
@@ -621,10 +635,13 @@ const commands = {
     for (const id of families.filter(id => !["excluded", "moved", "prerequisite"].includes(planIndex.families.get(id)?.disposition))) if (!(data.quiz || []).some(q => q.family === id || q.type === id || q.families?.includes(id)))
       issues.push(`missing assessed family tag ${id}`);
     if (!(data.quiz || []).length) issues.push("missing quiz");
-    const ok = result.status === 0 && !result.error && !result.signal && !issues.length;
+    const auditPassed = result.status === 0 && !result.error && !result.signal;
+    if (auditPassed) issues.push(...validateLesson(unit).errors);
+    const ok = auditPassed && !issues.length;
+    const path = saveDiagnostics();
     writeFileSync(join(stateDir, "pilot.yaml"), YAML.dump({ subsection: sub, hash: fileHash(unit.file),
       ready: ok, diagnostics: path, issues }));
-    say(`${ok ? "Pilot ready" : "Pilot needs attention"}: ${sub}; publish-format check only, not quality approval.`);
+    say(`${ok ? "Pilot ready" : "Pilot needs attention"}: ${sub}; format and validation check only.`);
     for (const issue of issues) say(`warning: ${sub}: ${issue}`);
     if (result.status !== 0) say((result.stdout || result.stderr || result.error?.message || "audit failed").trim());
   },
@@ -680,15 +697,9 @@ const commands = {
     if (why) warn(`${sub} has ${why}; this is a teaching decision, not a structural failure`);
     let advice = [];
     if (!flag("--no-validate")) {
-      const v = spawnSync(process.execPath, [script("validate"), id], { encoding: "utf8" });
-      const mine = (v.stdout || "").split("\n")
-        .filter(l => /✗/.test(l) && (l.includes(file) || l.includes(file.slice("sections/".length)) ||
-          l.includes(`${sub} "`) || l.includes(`${sub}:`)));
-      advice = (v.stdout || "").split("\n")
-        .filter(l => /^\s+! /.test(l) && (l.includes(file) || l.includes(`${sub} "`) || l.includes(`${sub}:`)));
-      if (mine.length) problems.push(...mine.map(l => l.trim()));
-      if (v.error || v.signal || (v.status !== 0 && !/✗/.test(v.stdout || "")))
-        problems.push(`validation could not complete: ${(v.stderr || v.stdout || v.error?.message || "unknown failure").trim()}`);
+      const validation = validateLesson(u);
+      problems.push(...validation.errors);
+      advice = validation.warnings;
     }
     if (problems.length && !flag("--staging"))
       fail(`not finished: ${problems.join("\n")}. Fix these, or use --staging for a draft.`);

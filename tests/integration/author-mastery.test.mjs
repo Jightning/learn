@@ -7,7 +7,7 @@ import { spawnSync } from 'node:child_process';
 import { learningSliceFiles } from '../fixtures/mastery/learning-slice.mjs';
 import { ledgerPackage } from '../../examples/mastery-cost-ledger/package.mjs';
 import { readPlan, planCoverage, buildPacket, planSignature } from '../../tools/lib/author-packets.mjs';
-import { reviewIndex, changedItems, affectedItems, fullItems, screenPackets, reviewContext,
+import { reviewIndex, changedItems, affectedItems, fullItems, screenPackets,
   acceptReview, recordReviewView, saveIssues, saveCorrections } from '../../tools/lib/author-review.mjs';
 import { loadContext } from '../../tools/lib/author-context.mjs';
 import { assessmentRequirementIssues, captureAssessmentRequirements } from '../../tools/lib/assessment-requirements.mjs';
@@ -106,7 +106,7 @@ test('activity/rubric changes preserve stable IDs and require current changed-it
   const packets = screenPackets(after, readPlan(dir), { changed: true, review });
   assert.ok(packets.flatMap(p => p.items).some(e => e.id === lab && e.change === 'changed'));
   assert.ok(fullItems(after, [lab]).some(e => e.id === 'mastery-policy-P3'));
-  assert.ok(reviewContext(after, readPlan(dir)).map.find(e => e.id === lab).references.includes('mastery-target-simple'));
+  assert.ok(fullItems(after, [lab]).some(e => e.id === 'mastery-target-simple'));
   recordReviewView(state, after, affected.map(e => e.id));
   // Existing question-bank inventory acceptance stays independent.
   const inventoryExceptions = Object.fromEntries(after.entries.filter(e => e.kind === 'question-type').map(e => [e.content.id, 'Bounded synthetic pilot inventory.']));

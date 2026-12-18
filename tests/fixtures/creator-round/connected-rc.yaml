@@ -1,0 +1,27 @@
+id: connected-rc
+reader: Knows ideal resistors, series resistance, Ohm's law, volts, farads, exponentials, and natural logarithms. Capacitor switching and first-order transients are new.
+writer: GPT-6 Luna Medium with prepared metadata. Write the three lesson objects with a JSON serializer and validate once at handoff.
+brief: >-
+  Complete the three prepared JSON lessons and use the supplied
+  materials/plan.yaml. Teach initial and final capacitor voltage, the
+  first-order response with its time scale, and reachability and timing of a
+  voltage threshold. Scope is an ideal capacitor and resistive path to a fixed
+  source after one switch. Include a worked case and one self-check per lesson.
+  Use the existing objective, family and concept IDs. Edit the three lessons
+  only. Use a JSON serializer, set every quiz response kind to self, and run the
+  isolated production validator once before handing back all drafts. Preserve the
+  result without retrying validation or editing after the check.
+lessons: [s1-1, s1-2, s1-3]
+sources:
+  - file: rc-source.md
+needs: ['block:p', 'block:ex', 'block:math', 'question:self']
+checkpoints:
+  - id: before-and-after
+    after: s1-1
+    prompt: A capacitor has −3 V just before it is reconnected through a resistor to a fixed +5 V source. Give the voltage immediately after switching and after a long time. Explain why it cannot jump straight to zero or +5 V.
+  - id: response-from-state
+    after: s1-2
+    prompt: An initially 1 V capacitor is connected through two series resistors of 15 kΩ and 5 kΩ to a fixed 9 V source. For C = 10 μF, find the time constant and capacitor voltage after one time constant. Explain how the signed gap establishes the direction.
+  - id: decide-and-time-threshold
+    after: s1-3
+    prompt: A capacitor charged to 2 V is switched through series resistors of 5 kΩ and 10 kΩ to a fixed 10 V source. C is 20 μF. Will it reach 8 V within 0.35 s? Decide reachability before computing the time, and explain whether it ever reaches exactly 10 V in this model.

@@ -89,9 +89,10 @@ try {
   const fullEstimate = /full reference: ~(\d+)/.exec(plan);
   ck("plan measures compact and full rule payloads",
      !!compactEstimate && !!fullEstimate && Number(compactEstimate[1]) < Number(fullEstimate[1]), plan);
-  ck("write carries the compact versioned rules and the reader",
+  ck("write points to the versioned rules without printing their bodies",
      /# write/.test(brief.stdout) && /goal: test/.test(brief.stdout) &&
-     /context [a-f0-9]{12}/.test(brief.stdout));
+     /context [a-f0-9]{12}/.test(brief.stdout) && /authoring\/core\.md/.test(brief.stdout) &&
+     !brief.stdout.includes(context.byId.get("core").text.trim()));
   ck("compact rules cost much less than the explicit full spec",
      brief.stdout.length < full.stdout.length * 0.4 && /asides/.test(full.stdout),
      `${brief.stdout.length} vs ${full.stdout.length}`);

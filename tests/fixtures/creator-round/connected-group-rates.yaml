@@ -1,0 +1,28 @@
+id: connected-group-rates
+reader: Knows counts, fractions, percentages, and simple averages. Has not studied pooled rates, compositional effects, or causal inference.
+writer: GPT-6 Luna Medium, prepared course metadata, one writer pass with one checked handoff.
+brief: >-
+  Complete the three numbered draft lessons in the supplied courses/probe
+  workspace. Teach how to compare rates within a subgroup, how a pooled rate
+  depends on group sizes and can reverse the within-group pattern, and how to
+  compare rates at a common group mix without claiming a causal effect.
+  Check the raw observational handout and explain the trap in its summary.
+  Use a worked example and one checked question per lesson. Use the existing
+  lesson concept, objective and family keys. Do not change metadata or add
+  files. At handoff run the production validator once with AUTHOR_WORKSPACE
+  set to your own workspace and report its result. Preserve the handed-back
+  draft even if that check fails.
+lessons: [s1-1, s1-2, s1-3]
+sources:
+  - file: stats.md
+needs: ['block:p', 'block:ex', 'question:self']
+checkpoints:
+  - id: compare-within-group
+    after: s1-1
+    prompt: In a single severity group, 15 of 30 treated people and 16 of 40 untreated people recovered. Which observed rate is higher? Explain why comparing the number of recoveries alone gives the opposite answer.
+  - id: explain-reversal
+    after: s1-2
+    prompt: Treated mild cases recover 8/10 and treated severe cases 30/100. Untreated mild cases recover 70/100 and untreated severe cases 2/10. Compute pooled recovery fractions. Explain how they can reverse the within-severity comparisons without a miscalculation.
+  - id: common-mix-and-limits
+    after: s1-3
+    prompt: For the same figures, compare the groups using an equal mix of mild and severe cases. Give both rates, what equal weighting changed, and why the new contrast alone cannot tell you whether treatment caused recovery.

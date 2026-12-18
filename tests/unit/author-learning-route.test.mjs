@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import { indexTeaching, teachingPacket } from '../../tools/lib/author-teaching.mjs';
 import { acceptReview, recordReviewView, readReview } from '../../tools/lib/author-review.mjs';
 import { planSignature } from '../../tools/lib/author-packets.mjs';
+import { learningRouteReviews } from '../../tools/lib/author-learning-route.mjs';
 const route = () => ({ mode: 'external', opening: 'Build a list of saved automation runs before discussing row identity.',
   assumed: ['JavaScript'], introduce: ['component', 'state'], localRole: 'Orient, assign reading and apply it to a reorder bug.',
   resources: [{url:'https://react.dev/learn/your-first-component',unit:'Components: UI building blocks',purpose:'Introduce React before state.',checked:'2026-11-12',access:'Public text.'}],
@@ -50,6 +51,31 @@ test('course-wide requirement catches newly appended lessons without migrating u
  indexTeaching(p);p.data.lessons.push({id:'s1-2',teaching:{outcome:'Use Docker'}});
  assert.throws(()=>indexTeaching(p),/learning route/);
  p.data.lessons[1].teaching={outcome:'Use Docker',practice:'Distinguish build from run',route:route()};indexTeaching(p);
+});
+
+test('reusing a reader judgment checks the full chain of declared teaching prerequisites', () => {
+  const i = index();
+  i.entries[0].content = { lessons: [
+    { id: 's1-1', teaching: { introduces: ['bands'] } },
+    { id: 's1-2', teaching: { requires: [{ id: 'bands' }], introduces: [{ id: 'carriers' }] } },
+    { id: 's1-3', teaching: { requires: ['carriers'], practice: 'Predict carrier flow.', route: route() } },
+    { id: 's2-1' },
+  ] };
+  i.entries = [i.entries[0],
+    { id: 'bands-anchor', kind: 'block', sub: 's1-1', content: { introduces: ['bands'] }, hash: 'a' },
+    { id: 'thermal-explanation', kind: 'block', sub: 's1-1', content: {}, hash: 'b' },
+    { id: 'carriers-anchor', kind: 'block', sub: 's1-2', content: { introduces: ['carriers'] }, hash: 'c' },
+    { id: 'carrier-flow', kind: 'block', sub: 's1-3', content: {}, hash: 'd' },
+    { id: 'unrelated', kind: 'block', sub: 's2-1', content: {}, hash: 'e' },
+  ];
+  const evidence = { teachingRoutes: { 's1-3': report().teachingRoutes['s1-1'] } };
+  const previous = { learningRoutes: learningRouteReviews(i, evidence) };
+  const unrelated = structuredClone(i);
+  unrelated.entries[5].hash = 'unrelated edit';
+  assert.deepEqual(learningRouteReviews(unrelated, null, previous), previous.learningRoutes);
+  const earlier = structuredClone(i);
+  earlier.entries[2].hash = 'removed explanation of thermal excitation';
+  assert.throws(() => learningRouteReviews(earlier, null, previous), /s1-3 needs current teachingRoutes/);
 });
 
 test('unplanned new lessons cannot bypass the course-wide route policy',()=>{

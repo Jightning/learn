@@ -1,9 +1,11 @@
 /* Explicit teaching decisions and revision-bound reader judgments; no automatic
    pedagogy score or network verification is implied by these structural gates. */
 import { createHash } from "node:crypto";
+import { isOptional } from "../../src/lib/tiers.js";
 const text = value => typeof value === "string" && value.trim();
 const mapping = value => value && typeof value === "object" && !Array.isArray(value);
 const digest = value => createHash("sha256").update(JSON.stringify(value)).digest("hex");
+const idOf = value => typeof value === "string" ? value : value?.id;
 
 export function requiredLearningRoutes(data) {
   if (data.assignmentRequired != null && typeof data.assignmentRequired !== "boolean")
@@ -62,19 +64,31 @@ export function learningRouteReviews(index, report, previous) {
     validateLearningRoute(lesson, plan.assignmentRequired === true);
   }
   const lessons = all.filter(l => l.teaching?.route);
+  const owners = new Map(all.flatMap(lesson => (lesson.teaching?.introduces || []).map(value => [idOf(value), lesson])));
+  const background = new Set((Array.isArray(plan.reader?.background) ? plan.reader.background : []).map(idOf));
   const supplied = report?.teachingRoutes;
   if (supplied != null && !mapping(supplied)) throw new Error("teachingRoutes review must be a mapping");
   for (const id of Object.keys(supplied || {})) if (!lessons.some(l => l.id === id)) throw new Error(`unknown teaching route review ${id}`);
   const result = {};
   for (const lesson of lessons) {
     validateLearningRoute(lesson, plan.assignmentRequired === true);
-    // Questions, placements and original teaching carry subsection IDs. Source
-    // freshness is already indexed; a changed resource/brief also changes this key.
+    // A later lesson relies on the earlier reading, including explanations
+    // around its tagged introduction and foundations of that introduction.
     const questionIds = new Set(index.entries.filter(e => e.kind === "placement" && e.sub === lesson.id).flatMap(e => e.content.quiz));
-    const prerequisites = new Set(lesson.teaching.requires || []);
+    const prerequisites = new Set((lesson.teaching.requires || []).map(idOf));
+    const earlier = new Set();
+    for (const id of prerequisites) {
+      const owner = owners.get(id);
+      if (background.has(id) || !owner || owner === lesson || earlier.has(owner)) continue;
+      earlier.add(owner);
+      for (const dependency of owner.teaching.requires || []) prerequisites.add(idOf(dependency));
+    }
+    const earlierIds = new Set([...earlier].map(owner => owner.id));
     const relevant = index.entries.filter(e => e.sub === lesson.id || questionIds.has(e.id) ||
-      (e.content.introduces || []).some(id => prerequisites.has(id)));
-    const version = digest([lesson, plan.reader, index.evidence, relevant.map(e => [e.id, e.hash, e.position])]);
+      (earlierIds.has(e.sub) && e.kind === "block" && !isOptional(e.content)) ||
+      (e.content.introduces || []).some(value => prerequisites.has(idOf(value))));
+    const version = digest([lesson, plan.reader, index.evidence, relevant.map(e => [e.id, e.hash, e.position]),
+      ...(earlier.size ? [[...earlier]] : [])]);
     const prior = previous?.learningRoutes?.[lesson.id];
     const evidence = supplied?.[lesson.id] ?? (prior?.version === version ? prior.evidence : null);
     for (const key of ["opening", "foundations", "resource", "structure", "transfer"])

@@ -4,8 +4,8 @@
  *
  *   node tools/build-agent-kit.mjs [--check]
  *
- * A course is written by an agent following one workflow (tools/agent/
- * workflow.md) and calling the `author` commands. This builds its entrypoints
+ * A course is written by an agent following authoring/entrypoint.md and
+ * calling the `author` commands. This builds its entrypoints
  * from one source so they
  * cannot drift:
  *
@@ -62,8 +62,8 @@ const agentConfig = role => {
     .map(m => [m[1], JSON.parse(m[2])]));
   return fields;
 };
-const workerToml = name => {
-  const config = agentConfig("writer");
+const workerToml = (name, role) => {
+  const config = agentConfig(role);
   return `name = ${JSON.stringify(name)}\ndescription = ${JSON.stringify(config.description)}\nmodel = ${JSON.stringify(config.model)}\nmodel_reasoning_effort = ${JSON.stringify(config.reasoning)}\ndeveloper_instructions = ${JSON.stringify(config.instructions)}\n`;
 };
 const contextFiles = dir => readdirSync(dir, { withFileTypes: true }).flatMap(f =>
@@ -110,11 +110,14 @@ const generated = {
   ".claude-plugin/marketplace.json": MARKETPLACE,
   ".claude/skills/create-course/SKILL.md": FRONT + fill(repoVars),
   ".agents/skills/create-course/SKILL.md": FRONT + fill(repoVars),
-  ...Object.fromEntries(["course-drafter", "course-researcher"].map(name =>
-    [`.codex/agents/${name}.toml`, workerToml(name)])),
+  ".codex/agents/course-drafter.toml": workerToml("course-drafter", "writer"),
+  ".codex/agents/course-researcher.toml": workerToml("course-researcher", "researcher"),
   "AGENTS.md": `# ${pkg.name}\n\nThis repository builds study courses and the site that reads them. ` +
     "Follow the workflow below for course work; otherwise read " +
-    "`README.md` and `docs/`.\n\n" + fill(repoVars)
+    "`README.md` and `docs/`.\n\n" +
+    "For course-creator changes, reuse existing capabilities and weigh the benefit against added " +
+    "context and agent work within the task. Use the smallest general fix. Follow " +
+    "`authoring/evaluation.md` when changing prompts or the authoring flow.\n\n" + fill(repoVars)
 };
 
 /* ---------------------------------------------------------------- bundle --*/

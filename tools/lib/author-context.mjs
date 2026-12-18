@@ -1,4 +1,5 @@
 import { questionStimuli } from "../../src/lib/questions.js";
+import { isOptional } from "../../src/lib/tiers.js";
 /* Whole-file instruction selection. The manifest owns policy; this module only
    resolves references and reports malformed or unknown selections. */
 import { readFileSync, existsSync, realpathSync } from "node:fs";
@@ -62,12 +63,16 @@ export function shapeNeeds(unit = {}) {
   for (const block of unit.blocks || []) {
     if (block?.t) needs.add(`block:${block.t}`);
     if (block?.t === "figure" && block.kind) needs.add(`figure:${block.kind}`);
+    if (isOptional(block)) needs.add("depth");
+    if (block?.asides) needs.add("asides");
+    if (block?.follows) needs.add("follows");
     if (containsInlineMath(block)) needs.add("block:math");
   }
   const visitQuestion = q => {
     if (typeof q === "string" || q?.typeId || q?.skills) needs.add("bank");
     if (containsInlineMath(q)) needs.add("block:math");
     if (q?.response?.kind) needs.add(`question:${q.response.kind}`);
+    if (q?.tries != null || q?.timing || q?.response?.scoring) needs.add("question:options");
     if (q?.type === "Synthesis") needs.add("question:synthesis");
     for (const part of questionStimuli(q?.stimulus)) {
       if (part?.t) needs.add(`stimulus:${part.t}`);

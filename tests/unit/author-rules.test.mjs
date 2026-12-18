@@ -61,6 +61,22 @@ test("shape detection includes stimuli and does not depend on writing a draft fi
   assert.deepEqual(found, ["block:figure", "figure:plot", "block:math", "question:multi", "stimulus:passage"]);
 });
 
+test("ordinary prose and self-checks omit unrelated formats and retain requested options", () => {
+  const rules = needs => selectContext(context, { role: "writer", needs });
+  const plain = rules(["block:p", "block:ex", "question:self"]);
+  assert.match(plain.text, /kind: self/);
+  assert.doesNotMatch(plain.text, /renders checkboxes|Asides: a note/);
+  assert.deepEqual(plain.warnings, []);
+  const rich = rules(shapeNeeds({
+    blocks: [{ t: "p", asides: { clue: "Support one phrase." } }, { t: "note", optional: true, follows: true }],
+    quiz: [{ tries: 2, response: { kind: "self", formulaParsing: true } }],
+  }));
+  assert.match(rich.text, /Asides: a note/);
+  assert.match(rich.text, /retains|remaining tries/);
+  assert.match(rich.text, /formulaParsing/);
+  assert.deepEqual(rich.warnings, []);
+});
+
 test("inline math selects the shared math format from table and quiz content", () => {
   for (const unit of [
     { blocks: [{ t: "table", head: ["<m>x^2</m>"], rows: [["value"]] }] },

@@ -1,0 +1,29 @@
+id: connected-search
+reader: Knows arrays, zero-based indices, integer arithmetic, loops, and ascending sort. Binary search and its variants are new.
+writer: GPT-6 Luna Medium, first pass. Use available local tools to check the course before handing it back.
+brief: >-
+  Create a standalone course under courses/probe with three connected lessons.
+  First teach how a half-open index interval represents possible answers and how
+  to read its boundaries. Then teach a lower-bound search with the supplied
+  handout, including why equality continues left, how the search terminates,
+  and what the answer means for duplicates or an empty array. Finally teach
+  how to use lower bound for membership and insertion without overwriting a
+  correct boundary with an out-of-range lookup. Explain how to trace a case,
+  use an original worked example per lesson, and include one checked question
+  per lesson. The lower-bound answer is the first index with value at least the
+  target, or the array length if all values are smaller. Cite the handout for
+  its actual claims and state the corrected interval convention.
+lessons: [s1-1, s1-2, s1-3]
+sources:
+  - file: prereq.md
+needs: ['block:p', 'block:ex', 'question:self']
+checkpoints:
+  - id: candidate-interval
+    after: s1-1
+    prompt: A five-element array currently has search interval [1,4). Which indices can still be examined, what does 4 mean, and what does [4,4) mean?
+  - id: duplicate-boundary
+    after: s1-2
+    prompt: Trace lower bound for 7 in [1,4,7,7,9]. At the first equality, justify which boundary moves and why. Give the returned index in this case and for an empty array.
+  - id: out-of-range-membership
+    after: s1-3
+    prompt: For a sorted array [2,5,5,8], decide where 10 can be inserted and whether 10 is present. State the order of the membership checks and why it matters. Repeat the membership decision for 6, whose lower-bound slot is valid.

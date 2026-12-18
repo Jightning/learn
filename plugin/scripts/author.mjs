@@ -29,10 +29,51 @@ var __toESM = (mod, isNodeMode, target) => (target = mod != null ? __create(__ge
 	enumerable: true
 }) : target, mod));
 //#endregion
+//#region src/lib/follows.js
+/** is this block attached to the block above it? */
+const isFollow = (b) => !!(b && b.follows);
+/** index of the block `blocks[i]` attaches to, or -1 when it attaches to nothing */
+function parentIndex(blocks, i) {
+	if (!isFollow(blocks[i])) return -1;
+	for (let j = i - 1; j >= 0; j--) if (!isFollow(blocks[j])) return j;
+	return -1;
+}
+//#endregion
+//#region src/lib/tiers.js
+const isOptional = (b) => typeof b?.optional === "boolean" ? b.optional : b?.tier === "depth";
+const tierOf = (b) => isOptional(b) ? "depth" : "spine";
+/** blocks, grouped into runs the lane either shows or collapses into one stub
+*
+* A collapsed run that starts with a follow-up is attached to the block above
+* it, so it ends where the follow-ups do: a hidden block that follows nothing
+* is a separate idea and gets a stub of its own. `attached` records that. */
+function runsOf(blocks, lane) {
+	const runs = [];
+	blocks.forEach((b, i) => {
+		const hidden = isOptional(b) && lane !== "all";
+		const last = runs[runs.length - 1];
+		const ends = last && last.attached && !isFollow(b);
+		if (last && last.hidden === hidden && !ends) last.items.push({
+			b,
+			i
+		});
+		else runs.push({
+			hidden,
+			attached: hidden && isFollow(b) && i > 0,
+			items: [{
+				b,
+				i
+			}]
+		});
+	});
+	return runs;
+}
+//#endregion
 //#region tools/lib/author-learning-route.mjs
 const text$4 = (value) => typeof value === "string" && value.trim();
 const mapping$4 = (value) => value && typeof value === "object" && !Array.isArray(value);
 const digest$1 = (value) => createHash("sha256").update(JSON.stringify(value)).digest("hex");
+const idOf$1 = (value) => typeof value === "string" ? value : value?.id;
 function requiredLearningRoutes(data) {
 	if (data.assignmentRequired != null && typeof data.assignmentRequired !== "boolean") throw new Error("assignmentRequired must be a boolean");
 	const lessons = data.lessons || data.subsections || [];
@@ -101,6 +142,8 @@ function learningRouteReviews(index, report, previous) {
 		validateLearningRoute(lesson, plan.assignmentRequired === true);
 	}
 	const lessons = all.filter((l) => l.teaching?.route);
+	const owners = new Map(all.flatMap((lesson) => (lesson.teaching?.introduces || []).map((value) => [idOf$1(value), lesson])));
+	const background = new Set((Array.isArray(plan.reader?.background) ? plan.reader.background : []).map(idOf$1));
 	const supplied = report?.teachingRoutes;
 	if (supplied != null && !mapping$4(supplied)) throw new Error("teachingRoutes review must be a mapping");
 	for (const id of Object.keys(supplied || {})) if (!lessons.some((l) => l.id === id)) throw new Error(`unknown teaching route review ${id}`);
@@ -108,8 +151,16 @@ function learningRouteReviews(index, report, previous) {
 	for (const lesson of lessons) {
 		validateLearningRoute(lesson, plan.assignmentRequired === true);
 		const questionIds = new Set(index.entries.filter((e) => e.kind === "placement" && e.sub === lesson.id).flatMap((e) => e.content.quiz));
-		const prerequisites = new Set(lesson.teaching.requires || []);
-		const relevant = index.entries.filter((e) => e.sub === lesson.id || questionIds.has(e.id) || (e.content.introduces || []).some((id) => prerequisites.has(id)));
+		const prerequisites = new Set((lesson.teaching.requires || []).map(idOf$1));
+		const earlier = /* @__PURE__ */ new Set();
+		for (const id of prerequisites) {
+			const owner = owners.get(id);
+			if (background.has(id) || !owner || owner === lesson || earlier.has(owner)) continue;
+			earlier.add(owner);
+			for (const dependency of owner.teaching.requires || []) prerequisites.add(idOf$1(dependency));
+		}
+		const earlierIds = new Set([...earlier].map((owner) => owner.id));
+		const relevant = index.entries.filter((e) => e.sub === lesson.id || questionIds.has(e.id) || earlierIds.has(e.sub) && e.kind === "block" && !isOptional(e.content) || (e.content.introduces || []).some((value) => prerequisites.has(idOf$1(value))));
 		const version = digest$1([
 			lesson,
 			plan.reader,
@@ -118,7 +169,8 @@ function learningRouteReviews(index, report, previous) {
 				e.id,
 				e.hash,
 				e.position
-			])
+			]),
+			...earlier.size ? [[...earlier]] : []
 		]);
 		const prior = previous?.learningRoutes?.[lesson.id];
 		const evidence = supplied?.[lesson.id] ?? (prior?.version === version ? prior.evidence : null);
@@ -34337,12 +34389,16 @@ function shapeNeeds(unit = {}) {
 	for (const block of unit.blocks || []) {
 		if (block?.t) needs.add(`block:${block.t}`);
 		if (block?.t === "figure" && block.kind) needs.add(`figure:${block.kind}`);
+		if (isOptional(block)) needs.add("depth");
+		if (block?.asides) needs.add("asides");
+		if (block?.follows) needs.add("follows");
 		if (containsInlineMath(block)) needs.add("block:math");
 	}
 	const visitQuestion = (q) => {
 		if (typeof q === "string" || q?.typeId || q?.skills) needs.add("bank");
 		if (containsInlineMath(q)) needs.add("block:math");
 		if (q?.response?.kind) needs.add(`question:${q.response.kind}`);
+		if (q?.tries != null || q?.timing || q?.response?.scoring) needs.add("question:options");
 		if (q?.type === "Synthesis") needs.add("question:synthesis");
 		for (const part of questionStimuli(q?.stimulus)) {
 			if (part?.t) needs.add(`stimulus:${part.t}`);
@@ -62401,46 +62457,6 @@ function present(b, depth) {
 	}
 }
 //#endregion
-//#region src/lib/follows.js
-/** is this block attached to the block above it? */
-const isFollow = (b) => !!(b && b.follows);
-/** index of the block `blocks[i]` attaches to, or -1 when it attaches to nothing */
-function parentIndex(blocks, i) {
-	if (!isFollow(blocks[i])) return -1;
-	for (let j = i - 1; j >= 0; j--) if (!isFollow(blocks[j])) return j;
-	return -1;
-}
-//#endregion
-//#region src/lib/tiers.js
-const isOptional = (b) => typeof b?.optional === "boolean" ? b.optional : b?.tier === "depth";
-const tierOf = (b) => isOptional(b) ? "depth" : "spine";
-/** blocks, grouped into runs the lane either shows or collapses into one stub
-*
-* A collapsed run that starts with a follow-up is attached to the block above
-* it, so it ends where the follow-ups do: a hidden block that follows nothing
-* is a separate idea and gets a stub of its own. `attached` records that. */
-function runsOf(blocks, lane) {
-	const runs = [];
-	blocks.forEach((b, i) => {
-		const hidden = isOptional(b) && lane !== "all";
-		const last = runs[runs.length - 1];
-		const ends = last && last.attached && !isFollow(b);
-		if (last && last.hidden === hidden && !ends) last.items.push({
-			b,
-			i
-		});
-		else runs.push({
-			hidden,
-			attached: hidden && isFollow(b) && i > 0,
-			items: [{
-				b,
-				i
-			}]
-		});
-	});
-	return runs;
-}
-//#endregion
 //#region src/blocks/interactive.js
 const INTERACTIVE = ["attempt"];
 //#endregion
@@ -65294,7 +65310,7 @@ function screenPackets(index, plan, { section, changed = false, review, maxBytes
 	];
 	if (!pending) seeds.splice(0, seeds.length, ...delta.map((d) => d.id));
 	let entries = changed ? affectedItems(index, seeds, baseline) : index.entries;
-	if (section) entries = entries.filter((e) => e.section === section || !e.section);
+	if (section) entries = entries.filter((e) => e.section === section);
 	const bySection = /* @__PURE__ */ new Map();
 	for (const e of entries) {
 		const key = e.section || "curriculum";
@@ -65312,7 +65328,7 @@ function screenPackets(index, plan, { section, changed = false, review, maxBytes
 	}
 	if (changed) for (const deletion of delta.filter((d) => d.change === "deleted")) {
 		const old = baseline.entries.find((e) => e.id === deletion.id);
-		if (section && old.section && old.section !== section) continue;
+		if (section && old.section !== section) continue;
 		const key = old.section || "curriculum", omitted = [], item = publicItem(old);
 		item.content = excerpt(item.content, omitted);
 		item.change = "deleted";
@@ -65322,46 +65338,36 @@ function screenPackets(index, plan, { section, changed = false, review, maxBytes
 	}
 	const packets = [];
 	for (const [key, items] of bySection) {
-		const outline = index.entries.filter((e) => e.section === key && e.kind === "block").slice(0, 20).map((e) => ({
-			id: e.id,
-			subsection: e.sub,
-			...e.content.term ? { defines: String(e.content.term).slice(0, 100) } : {}
-		}));
 		const header = {
 			...envelope,
 			phase: "review",
 			section: key,
-			purpose: "Screen original excerpts; expand IDs before source or answer judgments.",
 			context: contextPath,
-			outline,
 			...changed ? { issueReport: issuePath } : {}
 		};
-		if (Buffer.byteLength(packetText(header)) > maxBytes / 2) delete header.outline;
 		if (Buffer.byteLength(packetText(header)) > maxBytes) throw new Error("screen header exceeds byte budget");
+		const packet = (items, part) => {
+			const reading = [...new Map(items.filter((i) => i.subsection && i.change !== "deleted").map((i) => [i.subsection, {
+				subsection: i.subsection,
+				target: i.target
+			}])).values()];
+			return {
+				...header,
+				part,
+				...reading.length ? { reading } : {},
+				items
+			};
+		};
 		let chunk = [], part = 1;
 		for (const item of items) {
-			if (Buffer.byteLength(packetText({
-				...header,
-				items: [item]
-			})) > maxBytes) throw new Error(`screen item ${item.id} exceeds byte budget; request its full ID packet`);
-			if (chunk.length && Buffer.byteLength(packetText({
-				...header,
-				items: [...chunk, item]
-			})) > maxBytes) {
-				packets.push({
-					...header,
-					part: part++,
-					items: chunk
-				});
+			if (Buffer.byteLength(packetText(packet([item], part))) > maxBytes) throw new Error(`screen item ${item.id} exceeds byte budget; request its full ID packet`);
+			if (chunk.length && Buffer.byteLength(packetText(packet([...chunk, item], part))) > maxBytes) {
+				packets.push(packet(chunk, part++));
 				chunk = [];
 			}
 			chunk.push(item);
 		}
-		if (chunk.length) packets.push({
-			...header,
-			part,
-			items: chunk
-		});
+		if (chunk.length) packets.push(packet(chunk, part));
 	}
 	if (changed && !packets.length) packets.push({
 		...envelope,
@@ -65372,25 +65378,6 @@ function screenPackets(index, plan, { section, changed = false, review, maxBytes
 		items: []
 	});
 	return packets;
-}
-function reviewContext(index, plan) {
-	return {
-		reader: plan.data.reader || {},
-		lessons: plan.data.lessons || plan.data.subsections || [],
-		...index.bankCoverage ? { bankCoverage: index.bankCoverage } : {},
-		...index.blueprints ? { blueprints: index.blueprints } : {},
-		map: index.entries.map((e) => ({
-			id: e.id,
-			kind: e.kind,
-			...e.sub ? { subsection: e.sub } : {},
-			...e.kind === "block" ? {
-				order: e.position,
-				optional: isOptional(e.content)
-			} : {},
-			...e.content.term ? { defines: e.content.term } : {},
-			references: references(e)
-		}))
-	};
 }
 function currentReviewView(view, entry, index) {
 	return view?.hash === entry.hash && view.sub === entry.sub && view.position === entry.position && view.evidence === fingerprint(JSON.stringify(index.evidence || {}));
@@ -65827,6 +65814,18 @@ function progress() {
 	};
 }
 const thin = (u) => !u.spine ? "no main-path blocks" : !u.quiz ? "no quiz items" : null;
+function validateLesson(unit) {
+	const file = relative(courseDir, unit.file);
+	const result = runDiagnostic("validate", id);
+	const output = result.stdout || "";
+	const local = output.split("\n").filter((line) => line.includes(file) || line.includes(file.slice(9)) || line.includes(`${unit.id} "`) || line.includes(`${unit.id}:`));
+	const errors = local.filter((line) => /✗/.test(line)).map((line) => line.trim());
+	if (result.error || result.signal || result.status !== 0 && !/✗/.test(output)) errors.push(`validation could not complete: ${(result.stderr || output || result.error?.message || "unknown failure").trim()}`);
+	return {
+		errors,
+		warnings: local.filter((line) => /^\s+! /.test(line))
+	};
+}
 function recordLine(path, file, sources = null) {
 	const kept = existsSync(path) ? readFileSync(path, "utf8").split("\n").filter((l) => l && l.split(":")[0].trim() !== file) : [];
 	if (sources) kept.push(`${file}: ${sources.join(" | ") || "NONE"}`);
@@ -65989,7 +65988,7 @@ function briefText(which, reader) {
 	return [
 		`# ${phase} · ${mode} · context ${context.version}`,
 		`Reader:\n${reader.trim()}`,
-		selected.text,
+		flag("--full-spec") ? selected.text : `Read once:\n${selected.modules.map((m) => m.path).join("\n")}`,
 		...selected.warnings.map((w) => `warning: ${w}`)
 	].join("\n\n");
 }
@@ -66024,14 +66023,23 @@ const commands = {
 	},
 	screen(overrides = {}) {
 		const indexed = reviewIndex(courseDir, stateDir), plan = readPlan(courseDir);
+		const contextPath = join(stateDir, "review-context.yaml");
+		const shared = {
+			reader: plan.data.reader || {},
+			...plan.hash ? { plan: relative(courseDir, plan.path) } : {}
+		};
 		if (indexed.bankCoverage) {
 			const { course, errors } = loadCourse(courseDir);
 			if (errors.length) fail(errors.join("\n"));
-			indexed.blueprints = Object.values(course.assessmentBlueprints || {}).map(({ version, ...blueprint }) => blueprint);
+			const blueprints = Object.values(course.assessmentBlueprints || {}).map(({ version, ...blueprint }) => blueprint);
+			shared.assessment = join(stateDir, "review-assessment.yaml");
+			writeFileSync(shared.assessment, packetText({
+				bankCoverage: indexed.bankCoverage,
+				blueprints
+			}));
 		}
 		const changed = overrides.changed ?? flag("--changed"), paths = [];
-		const contextPath = join(stateDir, "review-context.yaml");
-		writeFileSync(contextPath, packetText(reviewContext(indexed, plan)));
+		writeFileSync(contextPath, packetText(shared));
 		const packets = screenPackets(indexed, plan, {
 			section: option("--section"),
 			changed,
@@ -66367,7 +66375,6 @@ const commands = {
 		const unit = p.d.subs.find((s) => s.id === sub);
 		if (!unit) fail("pilot needs an existing subsection (--sub sN-M)");
 		const result = runDiagnostic("audit-content", "--profile", "publish", "--sub", sub, id);
-		const path = saveDiagnostics();
 		const planIndex = indexPlan(readPlan(courseDir)), lesson = planIndex.lessons.get(sub);
 		const data = resolveAuthorQuiz(courseDir, parseFile(unit.file) || {}), issues = [];
 		const objectives = lesson?.objectives || [];
@@ -66383,7 +66390,10 @@ const commands = {
 			"prerequisite"
 		].includes(planIndex.families.get(id)?.disposition))) if (!(data.quiz || []).some((q) => q.family === id || q.type === id || q.families?.includes(id))) issues.push(`missing assessed family tag ${id}`);
 		if (!(data.quiz || []).length) issues.push("missing quiz");
-		const ok = result.status === 0 && !result.error && !result.signal && !issues.length;
+		const auditPassed = result.status === 0 && !result.error && !result.signal;
+		if (auditPassed) issues.push(...validateLesson(unit).errors);
+		const ok = auditPassed && !issues.length;
+		const path = saveDiagnostics();
 		writeFileSync(join(stateDir, "pilot.yaml"), dump({
 			subsection: sub,
 			hash: fileHash(unit.file),
@@ -66391,7 +66401,7 @@ const commands = {
 			diagnostics: path,
 			issues
 		}));
-		say(`${ok ? "Pilot ready" : "Pilot needs attention"}: ${sub}; publish-format check only, not quality approval.`);
+		say(`${ok ? "Pilot ready" : "Pilot needs attention"}: ${sub}; format and validation check only.`);
 		for (const issue of issues) say(`warning: ${sub}: ${issue}`);
 		if (result.status !== 0) say((result.stdout || result.stderr || result.error?.message || "audit failed").trim());
 	},
@@ -66450,11 +66460,9 @@ const commands = {
 		if (why) warn(`${sub} has ${why}; this is a teaching decision, not a structural failure`);
 		let advice = [];
 		if (!flag("--no-validate")) {
-			const v = spawnSync(process.execPath, [script("validate"), id], { encoding: "utf8" });
-			const mine = (v.stdout || "").split("\n").filter((l) => /✗/.test(l) && (l.includes(file) || l.includes(file.slice(9)) || l.includes(`${sub} "`) || l.includes(`${sub}:`)));
-			advice = (v.stdout || "").split("\n").filter((l) => /^\s+! /.test(l) && (l.includes(file) || l.includes(`${sub} "`) || l.includes(`${sub}:`)));
-			if (mine.length) problems.push(...mine.map((l) => l.trim()));
-			if (v.error || v.signal || v.status !== 0 && !/✗/.test(v.stdout || "")) problems.push(`validation could not complete: ${(v.stderr || v.stdout || v.error?.message || "unknown failure").trim()}`);
+			const validation = validateLesson(u);
+			problems.push(...validation.errors);
+			advice = validation.warnings;
 		}
 		if (problems.length && !flag("--staging")) fail(`not finished: ${problems.join("\n")}. Fix these, or use --staging for a draft.`);
 		if (problems.length) warn(`staging ${sub}: ${problems.join("; ")}`);

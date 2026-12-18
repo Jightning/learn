@@ -40,7 +40,8 @@ test("section screens combine original excerpts, identify truncation, and expand
   const section = packets.find(p => p.section === "s1");
   assert.equal(section.items.length, 3);
   assert.ok(section.items.some(i => i.truncated?.includes("h")));
-  assert.equal(section.outline[0].defines, "Total");
+  assert.deepEqual(section.reading, [{ subsection: "s1-1", target: "sections/01-unit/1-start.yaml" }]);
+  assert.equal(section.items[0].content.term, "Total");
   assert.ok(!JSON.stringify(packets).includes('"hash"'));
   const full = fullItems(index, section.items.map(i => i.id));
   assert.ok(full[1].content.h.length > 280);

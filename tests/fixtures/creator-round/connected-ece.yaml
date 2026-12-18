@@ -1,0 +1,35 @@
+id: ece20001-carriers-to-junction
+reader: Knows basic circuit current, signed charge, voltage, algebra, slopes and powers of ten. Semiconductor physics is new.
+writer: GPT-6 Luna Medium, first pass. Use available local tools to check the course before handing it back.
+brief: >-
+  Create five consecutive ECE 20001 lessons using the specified IDs. Teach
+  silicon bonding and energy bands, mobile electrons and holes, doping and
+  carrier concentrations, drift and diffusion, and then a junction at
+  equilibrium. Explain the sign of conventional current and include a numerical
+  electron diffusion current density calculation. Teach each prerequisite
+  before applying it and include a worked case and checked question per
+  lesson. Junction width, potential calculations and bias are outside this
+  slice. This case uses local course sources.
+lessons: [s12-1, s12-2, s12-3, s12-4, s13-1]
+sources:
+  - {file: ../../../courses/ece20001/sources/textbook-exam2.txt, lines: [5278, 5449]}
+  - {file: ../../../courses/ece20001/sources/textbook-exam3.txt, lines: [9, 209]}
+  - {file: ../../../courses/ece20001/sources/textbook-exam3.txt, lines: [248, 434]}
+  - {file: ../../../courses/ece20001/sources/textbook-exam3.txt, lines: [435, 535]}
+needs: ['block:p', 'block:ex', 'block:math', 'question:self']
+checkpoints:
+  - id: energy-threshold
+    after: s12-1
+    prompt: Describe the energy axis and blank interval on a band sketch. At the same temperature, why does raising the gap make fewer mobile carriers available?
+  - id: vacancy-and-current
+    after: s12-2
+    prompt: After an electron crosses the gap, explain how nearby bonded electrons can move the vacancy. Compare that with recombination, and state the conventional-current direction of a mobile electron moving left.
+  - id: concentrations
+    after: s12-3
+    prompt: At 300 K estimate both carrier concentrations in silicon with only 4×10^15 acceptor atoms per cm³. Explain neutrality, what balances at thermal equilibrium and why the estimate can fail in a very cold sample.
+  - id: transport-signs
+    after: s12-4
+    prompt: With positive x pointing right, electron concentration increases from 1×10^12 to 3×10^12 cm⁻³ over 0.02 cm. Use 25 cm²/s for electron diffusion and 1.6×10⁻¹⁹ C for charge magnitude. Give electron diffusion direction, signed conventional current density and the field direction that drives an opposing drift current.
+  - id: mirror-the-junction
+    after: s13-1
+    prompt: Draw an unbiased abrupt junction with n-type on the left. Predict carrier diffusion, fixed charge signs, the field direction and why the field persists with no net current.

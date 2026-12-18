@@ -33401,6 +33401,25 @@ function questionContextWarning(item, where) {
 	return `${where}: refers to a figure, table, or passage without stimulus — attach it, or make the prompt self-contained`;
 }
 //#endregion
+//#region src/lib/follows.js
+/** is this block attached to the block above it? */
+const isFollow = (b) => !!(b && b.follows);
+/** index of the block `blocks[i]` attaches to, or -1 when it attaches to nothing */
+function parentIndex(blocks, i) {
+	if (!isFollow(blocks[i])) return -1;
+	for (let j = i - 1; j >= 0; j--) if (!isFollow(blocks[j])) return j;
+	return -1;
+}
+//#endregion
+//#region src/lib/tiers.js
+const TIERS = [
+	"spine",
+	"depth",
+	"apply"
+];
+const isOptional = (b) => typeof b?.optional === "boolean" ? b.optional : b?.tier === "depth";
+const tierOf = (b) => isOptional(b) ? "depth" : "spine";
+//#endregion
 //#region tools/lib/author-learning-route.mjs
 const text$2 = (value) => typeof value === "string" && value.trim();
 const mapping = (value) => value && typeof value === "object" && !Array.isArray(value);
@@ -33460,25 +33479,6 @@ function validateLearningRoute(lesson, assignmentRequired = false) {
 		if (!/^\d{4}-\d{2}-\d{2}$/.test(resource.checked) || !Number.isFinite(Date.parse(resource.checked))) throw new Error(`${at} resource checked must be a date`);
 	}
 }
-//#endregion
-//#region src/lib/follows.js
-/** is this block attached to the block above it? */
-const isFollow = (b) => !!(b && b.follows);
-/** index of the block `blocks[i]` attaches to, or -1 when it attaches to nothing */
-function parentIndex(blocks, i) {
-	if (!isFollow(blocks[i])) return -1;
-	for (let j = i - 1; j >= 0; j--) if (!isFollow(blocks[j])) return j;
-	return -1;
-}
-//#endregion
-//#region src/lib/tiers.js
-const TIERS = [
-	"spine",
-	"depth",
-	"apply"
-];
-const isOptional = (b) => typeof b?.optional === "boolean" ? b.optional : b?.tier === "depth";
-const tierOf = (b) => isOptional(b) ? "depth" : "spine";
 //#endregion
 //#region tools/lib/author-teaching.mjs
 const list = (value) => value == null ? [] : Array.isArray(value) ? value : [value];
@@ -60018,7 +60018,9 @@ const OPTS$1 = {
 };
 /** One fragment of TeX as HTML; throws with a readable message if it will not parse. */
 function tex(src, display) {
-	return katex.renderToString(String(src).trim(), {
+	const input = String(src);
+	if (/[\x00-\x08\x0b\x0c\x0e-\x1f]/u.test(input)) throw new Error("TeX contains a control character. Use a raw string before serializing to preserve backslashes.");
+	return katex.renderToString(input.trim(), {
 		...OPTS$1,
 		displayMode: !!display
 	});

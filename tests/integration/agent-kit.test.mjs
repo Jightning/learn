@@ -23,6 +23,10 @@ try {
   symlinkSync(join(ROOT, "node_modules"), join(tmp, "node_modules"), "dir");
   let result = check();
   assert.equal(result.status, 0, result.stdout + result.stderr);
+  const drafter = readFileSync(join(tmp, ".codex/agents/course-drafter.toml"), "utf8");
+  const researcher = readFileSync(join(tmp, ".codex/agents/course-researcher.toml"), "utf8");
+  assert.match(drafter, /Write in dependency order/);
+  assert.match(researcher, /Return exact locators/);
 
   const skill = ".agents/skills/create-course/SKILL.md";
   rmSync(join(tmp, skill));

@@ -1,5 +1,184 @@
 # Evaluation and limits
 
+## Improvement loop
+
+Use this from the repository when changing creator prompts or workflow. Keep
+it out of ordinary author packets. Use learner feedback to record the earliest
+point where the learner had to guess, search ahead, or reinterpret an earlier
+claim. Freeze that dependency as a scenario with at least two linked lessons
+and a new task for the reader. Record the current defect and one hypothesis.
+Choose a structural fix for routing, validation or stale evidence. Try a
+small prompt variant when the right information was present and poorly taught.
+
+For feedback about an unclear procedure, freeze a changed task that requires
+the reader to explain why a consequential step works and locate the rule or
+alternative by scanning the lesson. Accept any format that supports both
+jobs. Include a case from another discipline where sustained prose may be
+appropriate. Before writing, check that prepared metadata supports the
+required quiz form, including a resolvable Review concept for self-checks.
+
+1. Copy the current `authoring/` directory to a scratch baseline and make the
+   proposed change in a separate copy. Freeze one case before either writer
+   starts.
+
+   ```sh
+   npm run creator:eval -- freeze CASE.yaml RUN BASELINE_RULES CANDIDATE_RULES
+   ```
+
+   A case has `id`, `reader`, `brief`, ordered `lessons`, and checkpoints
+   with `id`, `after`, and `prompt`. It can include relative `sources`
+   (`file` and optional inclusive `lines`), writer settings and format `needs`.
+   The command saves separate planner, writer and creator-reviewer packets
+   and their hashes for each variant. For a writing change, give each writer
+   only its own `writer.md` and disposable workspace. For a workflow change,
+   run the affected creator stages with their packets and keep the external
+   readers in step 2 independent. Keep model, effort, scope and available
+   tools the same. Save the uncorrected output.
+2. Run both outputs through the production validator and prepare the two
+   review packets.
+
+   ```sh
+   npm run creator:eval -- pair RUN BASELINE_WORKSPACE/courses/probe CANDIDATE_WORKSPACE/courses/probe
+   ```
+
+   A failed arm stays in the record. If the candidate fails validation, run
+   `score RUN` without reviews. Otherwise give two separate reviewers only
+   `review-ab.json` or `review-ba.json` and the instructions below. Keep
+   the frozen case and the mapping in `pair-private.json` with the controller.
+   For a case that relies on images or interactive behavior, inspect the actual
+   reader and attach equivalent evidence to each packet before judging.
+3. Read required blocks through each checkpoint's `after` lesson. Solve the
+   task from those blocks and the declared background. Use `pass` when the
+   full reasoning is supported, `partial` for a material gap or contradiction
+   despite a usable approach, and `blocked` when a central step depends on
+   guessing. Record the first obstacle and its practical consequence even
+   when a plausible answer is easy to infer. Stop evidence at the checkpoint.
+   The review file uses this shape, with one judgment per available arm and
+   checkpoint:
+
+   ```json
+   {
+     "pair": "<ID from the packet>",
+     "reviewer": "<distinct reviewer>",
+     "order": ["A", "B"],
+     "judgments": {
+       "A": {
+         "<checkpoint ID>": {
+           "verdict": "partial",
+           "evidence": ["s1-1#2"],
+           "finding": "The learner can locate the boundary but has to guess whether it is included."
+         }
+       }
+     }
+   }
+   ```
+
+4. Compare the results. Keep both judgments and the diagnostics. A candidate
+   with a validation failure or any checkpoint without two passes is rejected.
+   Advance a passing candidate only if it fixes an observed difficulty or
+   delivers the same passes with shorter selected rules. `advance` is scoped
+   approval to try an untouched case. After a clean fresh case on another
+   dependency chain, promote deliberately and keep the prior variant for
+   comparison. Use a separate round for repaired outputs, with different
+   checkpoints, so repairs cannot rewrite first-pass delivery results.
+
+   ```sh
+   npm run creator:eval -- score RUN REVIEW_AB.json REVIEW_BA.json
+   ```
+
+   The command writes `result.json` and exits 2 on rejection. It checks the
+   identity of the pair, opposite review orders and cited block locations.
+   The judgments themselves require reviewers. Models can miss confusion a
+   learner would encounter. Record observed learner pauses, retries, requests
+   for clarification and unaided transfer separately when learners take part.
+
+Run the fixture `tests/fixtures/creator-round/connected-search.yaml` for a
+source contradiction and three linked lessons. Use the ECE carrier-to-junction
+case as a regression case when its local textbook extracts are available.
+Keep new holdouts out of writer prompts and use them once for promotion.
+
+This protocol draws on [task-specific continuous evaluation](https://developers.openai.com/api/docs/guides/evaluation-best-practices)
+and [measured order and verbosity bias in model judging](https://arxiv.org/abs/2306.05685).
+
+### Course design references
+
+- [Understanding by Design](https://files.ascd.org/staticfiles/ascd/pdf/siteASCD/publications/ASCD_UBD_whitepaper.pdf)
+  starts with outcomes, then evidence, then instruction. [Carnegie Mellon's
+  alignment guide](https://www.cmu.edu/teaching/assessment/basics/alignment.html)
+  checks that practice and assessment demand the same skill. Try a cumulative
+  task with new conditions and trace each decision to earlier teaching.
+- [MITx 6.002x](https://courses.edx.org/c4x/MITx/EECS.6.002x/asset/handouts_syllabus.pdf)
+  combines short explanations with answer-checked exercises before broader
+  homework and labs. Its [classroom counterpart](https://ocw.mit.edu/courses/6-002-circuits-and-electronics-spring-2007/pages/calendar/)
+  schedules first-order examples before a later homework deadline. Sequence a
+  small check before an integrated problem when the early decision is new.
+- [CS50x Week 2](https://cs50.harvard.edu/x/weeks/2/) links lecture, targeted
+  shorts, section, and a [problem set](https://cs50.harvard.edu/x/psets/2/)
+  with difficulty choices. [OpenStax's RC lesson](https://openstax.org/books/college-physics-2e/pages/21-6-dc-circuits-containing-resistors-and-capacitors)
+  gives the strategy before the calculation and then interprets the result.
+  Borrow those instructional jobs within existing lessons and practice fields.
+- [Formative evaluation guidance](https://www.cdc.gov/training-development/php/qts/)
+  calls for pilot participants who match the audience and an opportunity for
+  feedback. Course trials should record where learners need help and what
+  they can do unaided after the reading.
+
+### First live round
+
+On 2026-12-06, two economical writers drafted the connected-search case.
+The candidate used literal-scalar examples and an earlier preview. The
+baseline passed validation after its writer corrected YAML and routing errors,
+then both reviewers passed its three checkpoints. The candidate handed
+back a previewable draft with invalid math markup and undeclared categories.
+The validator rejected it before teaching review, so the proposed prompts
+were kept out of the default workflow. Local evidence is under
+`.scratch/creator-eval/2026-12-06-connected-search/`.
+
+### Task-first drafting rounds
+
+The next two rounds used identical prepared metadata and the same validator at
+handoff. The candidate solved a worked case and changed task before writing its
+prerequisites and explanation. Its thermostat draft validated and both reviewers
+passed all three checkpoints. The baseline failed YAML parsing. In the fresh
+grouped-rates confirmation both drafts failed YAML parsing, so the candidate
+was not promoted. A syntax-only serialization check exposed malformed
+multiple-choice options in the candidate after its YAML errors were removed.
+Keep delivery failures separate from judgments about teaching.
+
+The loop now records validator rejection without starting review. Freeze
+shows planned formats to each writer. Production packets select the small
+self-check recipe and load optional block guidance only for relevant shapes.
+Local artifacts are in `.scratch/creator-eval/2026-12-06-thermostat/` and
+`.scratch/creator-eval/2026-12-06-group-rates/`. The next comparison should
+hold the response form fixed and have both writers use serialized lesson data
+before testing a change to teaching order again.
+
+Separately, review signatures now follow declared prerequisites through
+intermediate lessons. An edit to required earlier reading invalidates
+dependent reader judgments, including when the edited block is outside the
+tagged introduction. This behavior has a deterministic regression test.
+
+### Assessment-first RC trial
+
+The baseline plan followed topics. The proposed plan started from timing a
+voltage crossing and used the existing reasoning and practice fields to work
+back to the starting state and time scale. Writers used the same sources,
+serialized JSON, and self-check responses. Without a selected math recipe,
+both handoffs failed raw-math validation. A repeat with the recipe still
+exposed malformed TeX from string escaping or text-mode units.
+
+On copies with only TeX markup repaired, two blind readers passed all three
+checkpoints in both arms. The final task required finding endpoints and a
+time constant before deciding and timing a crossing. The result was
+`no-gain` for the planner variant. Keep the default planner. Use cumulative
+tasks in review when a capability crosses lessons, and select math recipes
+before authoring relevant content. Local records are under
+`.scratch/creator-eval/2026-12-06-rc-*`.
+
+A fresh writer with the updated math recipe still handed back invalid notation.
+The single-lesson pilot now checks the same parser and renderer constraints as
+completion, so errors in a new format or serializer can surface before the
+writer repeats that format across later lessons. Its result covers delivery.
+
 ## Six-case source robustness round
 
 The completed 2026-10-19 round is recorded in

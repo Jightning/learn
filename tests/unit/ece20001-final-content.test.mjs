@@ -65,3 +65,27 @@ test("final numerical checkers accept independently evaluated switching and tran
     j: conductivity * 10,
   }), true);
 });
+
+test("the historical-final practice route checks device decisions with fresh inputs", () => {
+  const placement = lessons.find(lesson => lesson.id === "s15-3");
+  const upperClamp = 2;
+  const source = -2;
+  const drain = -1;
+  const coefficient = 0.5;
+  const designOverdrive = 0.5 - source - 0.5;
+  const vds = drain - source;
+  const drainCurrent = coefficient * vds * (2 * designOverdrive - vds);
+  const atBoundary = (Math.sqrt(1 + 4 * 10) - 1) / 2;
+  const answers = {
+    "final-later-dopant": { type: "n", majority: 3e16, minority: (6e11) ** 2 / 3e16 },
+    "final-later-junction-change": { ratio: 20 / 4, delta: 26 * Math.log(20 / 4) },
+    "final-later-diode-network": { v: upperClamp, upper: (8 - upperClamp) / 2 - (upperClamp + 4) / 4, lower: 0 },
+    "final-later-rectifier": { positive: 0, negative: -6 / 3 },
+    "final-later-mosfet-design": { i: drainCurrent, r: (5 - drain) / drainCurrent },
+    "final-later-mosfet-boundary": { gate: 1 + atBoundary, gain: -2 * coefficient * (2.5 - 1) * 2 },
+  };
+  for (const [id, answer] of Object.entries(answers)) {
+    assert.ok(placement?.quiz.some(question => question.id === id), id);
+    assert.equal(checkValue(index.BANK[id].response, answer), true, id);
+  }
+});

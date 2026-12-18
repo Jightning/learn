@@ -54,9 +54,20 @@ for (const bank of [false, true]) for (const engine of ["tools", "plugin/scripts
       run("write"); run("done", "--all");
       const index = load(join(state, "items.yaml")), quiz = index.entries.find(e => e.kind === (bank ? "bank" : "quiz"));
       assert.match(call("reviewed", "--all").stdout, /current screen/);
-      run("screen", "--section", "s1");
+      assert.doesNotMatch(run("screen", "--section", "s1"), /screen-curriculum-/);
       const screen = load(join(state, "packets/screen-s1-1.yaml"));
       assert.equal(screen.items.length, 3);
+      assert.deepEqual(screen.reading, [{ subsection: "s1-1", target: "sections/01-one/1-start.yaml" }]);
+      const shared = load(screen.context);
+      assert.equal(shared.plan, "materials/plan.yaml");
+      assert.ok(!Object.hasOwn(shared, "map"), "shared review context must not duplicate the item index");
+      assert.ok(!Object.hasOwn(shared, "lessons"), "look up teaching briefs in the existing plan");
+      assert.ok(!Object.hasOwn(shared, "bankCoverage"), "bank diagnostics stay out of the default reading context");
+      if (bank) {
+        const assessment = load(shared.assessment);
+        assert.ok(assessment.bankCoverage.rows.some(row => row.type === "recall"));
+        assert.ok(Array.isArray(assessment.blueprints));
+      } else assert.ok(!Object.hasOwn(shared, "assessment"));
       assert.ok(screen.items.some(i => i.truncated));
       assert.ok(!JSON.stringify(screen).includes('"hash"'));
       run("packet", "--ids", [...screen.items.map(i => i.id), ...(bank ? [quiz.id, "assessment-course"] : [])].join(","), "--expand");
@@ -72,7 +83,7 @@ for (const bank of [false, true]) for (const engine of ["tools", "plugin/scripts
       }
       const approval = join(ws, "approval.yaml");
       if (bank) put(approval, { inventoryExceptions: { recall: { reason: "Narrow fixture covers two reviewed ordinary/reserved alternatives; transfer remains limited." } } });
-      run("screen");
+      assert.match(run("screen"), /screen-curriculum-/);
       const planFile = join(course, "materials/plan.yaml"), plan = load(planFile);
       plan.reader = { goal: "Updated reader goal" }; put(planFile, plan);
       run("done", "--all");
@@ -101,6 +112,7 @@ for (const bank of [false, true]) for (const engine of ["tools", "plugin/scripts
       run("screen", "--changed");
       const recheck = load(join(state, "packets/screen-s1-1.yaml"));
       assert.ok(recheck.items.some(i => i.id === changed.blocks[1].authorId && i.change === "changed"));
+      assert.deepEqual(recheck.reading, screen.reading, "recheck points to the original reading in order");
       assert.equal(load(recheck.issueReport).items[0].id, saved.items[0].id);
       assert.ok(!JSON.stringify(recheck).includes('"hash"'));
       run("reviewed", "--all", ...(bank ? ["--report", approval] : [])); run("finish");
